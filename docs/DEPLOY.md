@@ -69,7 +69,7 @@ make publish           # uploads, then checks https://spookypharaoh.com/galaxy/m
 **To check it yourself:**
 - open https://spookypharaoh.com/ and https://spookypharaoh.com/galaxy/;
 - the map's footer date is the build date;
-- headers: `curl -sI https://spookypharaoh.com/galaxy/manifest.json` should show `cache-control: no-cache`.
+- headers: `curl -sI https://spookypharaoh.com/galaxy/manifest.json` and `curl -sI https://spookypharaoh.com/galaxy/changes.json` should both show `cache-control: no-cache`.
 
 ## First import from the Wikitubia dump
 
