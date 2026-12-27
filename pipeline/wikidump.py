@@ -8,12 +8,16 @@ Rules:
 - description(): the page's prose. Templates are removed except RENDER_AS_TEXT, which render
   as their first positional argument ("!" renders "|"). Refs, galleries, tables, comments,
   headings, File/Image links and categories are removed; wikilinks and bracketed external
-  links render as their label; whitespace collapses to single spaces.
+  links render as their label. Like the seed scrape (paragraph text only), list and
+  definition lines (starting with *, #, ; or :) are dropped. Date templates (DATE_TEMPLATES)
+  render as plain dates, and brackets left empty by dropped templates ("()", "(born: )",
+  "[age: ]") are removed. Whitespace collapses to single spaces.
 - channels(): one entry per infobox (INFOBOX_TEMPLATES, compared case-insensitively with
   "_" == " "), in page order: {name, url, thumbnail, status}.
   name = `display name`, else `title`, else the page title.
-  url = `channel id` -> /channel/<id>; a `username` that is a channel id ("UC" + 22 chars)
-  -> /channel/<id>; another `username` -> /user/<name>; else None.
+  url = the first non-empty of `channel id`, `username`, `user id`, `handle`, rendered by
+  URL_RULES for that infobox variant. A value that is a channel id ("UC" + 22 chars) is always
+  /channel/<id> and one starting with "@" is always /@<handle>. No link field -> None.
   thumbnail = from `image`: a plain file name or File link, or the <gallery> line labelled
   "YouTube Icon", else the gallery's first line. The URL is Fandom's md5 image path.
 - to_record(): {id, title, description, thumbnail, youtube_url, url, channels}; the top-level
@@ -58,7 +62,41 @@ INFOBOX_TEMPLATES = ("YouTuber1", "YouTuber2", "YouTuber", "Infobox YouTuber")
 RENDER_AS_TEXT = frozenset({"w", "c", "lc", "!", "small"})
 DROP_TAGS = frozenset({"ref", "references", "gallery", "table"})
 HIDDEN_NAMESPACES = frozenset({"file", "image", "category"})
-READ_FIELDS = frozenset({"display name", "title", "channel id", "username", "image", "status"})
+READ_FIELDS = frozenset(
+    {"display name", "title", "channel id", "username", "user id", "handle", "image", "status"}
+)
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+# Date templates rendered as text (pages using them on creator pages in the 2026-11-24 dump):
+# Birthdate|y|m|d -> "Month D, YYYY" (6.2K), BIRTHYEAR|y -> "(born: YYYY)" (279),
+# AgeBirthdate|age|y|m|d (age on that date) -> "YYYY–YYYY" birth-year range (114).
+# Age (~100, a live age) renders as nothing, like the other dropped templates.
+DATE_TEMPLATES = frozenset({"birthdate", "birthyear", "agebirthdate"})
+
+YOUTUBE = "https://www.youtube.com/"
+LINK_FIELDS = ("channel id", "username", "user id", "handle")  # precedence order
+_LINK_FORMS = {"channel": "channel/", "user": "user/", "handle": "@"}
+# How each infobox variant renders its link fields, measured on the creators shared by the
+# 2026-11-24 dump and the seed scrape of the rendered wiki (first infobox of each page;
+# agreement = the seed's youtube_url equals what the rule gives):
+#   YouTuber1        username   -> /channel/   6,743 of 6,825 (98.8%)
+#   YouTuber2        username   -> /@          4,000 of 4,130 (96.9%)
+#   YouTuber         username   -> /user/      3,366 of 3,406 (98.8%)
+#   Infobox YouTuber username   -> /channel/   2 of 4 (rare; the seed has /channel/ too)
+#   any              channel id -> /channel/   1,153 of 1,192 (96.7%)
+#   any              user id    -> /user/      130 of 134 (97.0%)
+#   any              handle     -> /@          24 of 53 (45.3%; the seed has /user/ for most others)
+# `user id` holds legacy usernames (a UC... value is still a channel link). `handle` -> /@ is
+# a ruling, not a measurement: the seed splits about evenly between /@ and /user/ for it.
+_DEFAULT_LINK_RULES = {"channel id": "channel", "user id": "user", "handle": "handle"}
+URL_RULES: dict[str, dict[str, str]] = {
+    "youtuber1": {"username": "channel"},
+    "youtuber2": {"username": "handle"},
+    "youtuber": {"username": "user"},
+    "infobox youtuber": {"username": "channel"},
+}
 KNOWN_FIELDS: frozenset[str] = READ_FIELDS | frozenset(
     {
         "join date", "withdrawal", "vids", "style", "update", "schedule",
@@ -78,6 +116,10 @@ _CATEGORY = re.compile(r"\[\[\s*category\s*:\s*([^\]|]*)", re.IGNORECASE)
 _COMMENT = re.compile(r"<!--.*?(-->|$)", re.DOTALL)
 _BEHAVIOR_SWITCH = re.compile(r"__[A-Z]+__")
 _INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200e\u200f\ufeff"))
+_LIST_TAGS = frozenset({"li", "dt", "dd"})
+_EMPTY_BRACKETS = re.compile(
+    r"\s*[(\[]\s*(?:(?:born|birthday|age|aged|died)\s*:?\s*)?[,;:]?\s*[)\]]", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -137,17 +179,48 @@ def _hidden_link(title: str) -> bool:
     return bool(sep) and ns.strip().casefold() in HIDDEN_NAMESPACES
 
 
+def _date(key: str, node: Template) -> str:
+    """Render a DATE_TEMPLATES call; "" when its arguments are not numbers."""
+    pos = [_clean(_render(p.value)) for p in node.params if not p.showkey]
+    try:
+        nums = [int(x) for x in pos[:4]]
+    except ValueError:
+        return ""
+    if key == "birthyear" and nums:
+        return f"(born: {nums[0]})"
+    if key == "agebirthdate" and len(nums) >= 2:
+        age, year = nums[0], nums[1]
+        return f"{year - age - 1}–{year - age}"
+    if key == "birthdate" and nums:
+        y, m, d = (nums + [0, 0])[:3]
+        if not 1 <= m <= 12:
+            return str(y)
+        return f"{MONTHS[m - 1]} {d}, {y}" if 1 <= d <= 31 else f"{MONTHS[m - 1]} {y}"
+    return ""
+
+
 def _render(code: Wikicode | None) -> str:
     if code is None:
         return ""
     out: list[str] = []
+    skip_line = False  # inside a list or definition line
     for node in code.nodes:
+        if skip_line:
+            if isinstance(node, Text) and "\n" in str(node):
+                out.append(str(node)[str(node).index("\n") :])
+                skip_line = False
+            continue
+        if isinstance(node, Tag) and node.wiki_markup and _key(node.tag) in _LIST_TAGS:
+            skip_line = True
+            continue
         if isinstance(node, Text):
             out.append(str(node))
         elif isinstance(node, Template):
             key = _template_key(node.name)
             if key == "!":
                 out.append("|")
+            elif key in DATE_TEMPLATES:
+                out.append(_date(key, node))
             elif key in RENDER_AS_TEXT:
                 pos = [p for p in node.params if not p.showkey]
                 if pos:
@@ -183,8 +256,10 @@ def _clean(s: str) -> str:
 
 
 def description(wikitext: str) -> str:
-    text = _render(mw.parse(wikitext))
-    return _clean(_BEHAVIOR_SWITCH.sub("", text))
+    text = _clean(_BEHAVIOR_SWITCH.sub("", _render(mw.parse(wikitext))))
+    while (cleaned := _EMPTY_BRACKETS.sub("", text)) != text:
+        text = cleaned
+    return text.strip()
 
 
 def _infoboxes(code: Wikicode) -> list[Template]:
@@ -234,15 +309,25 @@ def _is_channel_id(s: str) -> bool:
     return s.startswith("UC") and len(s) == 24
 
 
-def youtube_url(fields: dict[str, str]) -> str | None:
-    cid = (fields.get("channel id") or "").strip()
-    if cid:
-        return f"https://www.youtube.com/channel/{quote(cid, safe=URL_SAFE)}"
-    user = (fields.get("username") or "").strip()
-    if not user:
-        return None
-    kind = "channel" if _is_channel_id(user) else "user"
-    return f"https://www.youtube.com/{kind}/{quote(user, safe=URL_SAFE)}"
+def _iri_quote(value: str) -> str:
+    """Percent-encode ASCII the way wfUrlencode does; keep non-ASCII as-is, like the seed."""
+    return "".join(c if ord(c) > 127 else quote(c, safe=URL_SAFE) for c in value)
+
+
+def youtube_url(fields: dict[str, str], template: str) -> str | None:
+    """The channel link of one infobox, given its fields and its template name."""
+    rules = {**_DEFAULT_LINK_RULES, **URL_RULES.get(_template_key(template), {})}
+    for field in LINK_FIELDS:
+        value = (fields.get(field) or "").strip()
+        if value.startswith("@"):
+            form, value = "handle", value.lstrip("@").strip()
+        elif _is_channel_id(value):
+            form = "channel"
+        else:
+            form = rules.get(field, "user")
+        if value:
+            return YOUTUBE + _LINK_FORMS[form] + _iri_quote(value)
+    return None
 
 
 def channels(wikitext: str, page_title: str) -> list[dict]:
@@ -254,7 +339,7 @@ def channels(wikitext: str, page_title: str) -> list[dict]:
         out.append(
             {
                 "name": f.get("display name") or f.get("title") or page_title,
-                "url": youtube_url(f),
+                "url": youtube_url(f, str(box.name)),
                 "thumbnail": thumbnail_url(file_name) if file_name else None,
                 "status": f.get("status") or None,
             }

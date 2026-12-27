@@ -86,16 +86,38 @@ def test_channel_name_falls_back_to_title_then_page_title():
     assert channels("{{YouTuber1\n|title = \n}}", "Page Title")[0]["name"] == "Page Title"
 
 
-def test_youtube_url_rules():
-    assert (
-        youtube_url({"channel id": "UCabc", "username": "x"})
-        == "https://www.youtube.com/channel/UCabc"
-    )
-    uc = "UCpxkuCSJw5oF3ZuInb1TkRQ"
-    assert youtube_url({"username": uc}) == f"https://www.youtube.com/channel/{uc}"
-    assert youtube_url({"username": "MrMonkRage"}) == "https://www.youtube.com/user/MrMonkRage"
-    assert youtube_url({"username": " "}) is None
-    assert youtube_url({}) is None
+YT = "https://www.youtube.com/"
+UC = "UCpxkuCSJw5oF3ZuInb1TkRQ"
+
+
+@pytest.mark.parametrize(
+    "template, fields, expected",
+    [
+        # username renders differently per infobox variant (measured against the seed)
+        ("YouTuber1", {"username": "abc"}, YT + "channel/abc"),
+        ("YouTuber2", {"username": "abc"}, YT + "@abc"),
+        ("YouTuber", {"username": "abc"}, YT + "user/abc"),
+        ("Infobox YouTuber", {"username": "abc"}, YT + "channel/abc"),
+        # a channel id in username is always a channel link
+        ("YouTuber2", {"username": UC}, YT + f"channel/{UC}"),
+        ("YouTuber", {"username": UC}, YT + f"channel/{UC}"),
+        # an @ value is always a handle
+        ("YouTuber", {"username": "@abc"}, YT + "@abc"),
+        # channel id, user id, handle (any variant)
+        ("Infobox YouTuber", {"channel id": "UCabc", "username": "x"}, YT + "channel/UCabc"),
+        ("Infobox YouTuber", {"user id": "fallofautumndistro"}, YT + "user/fallofautumndistro"),
+        ("Infobox YouTuber", {"user id": UC}, YT + f"channel/{UC}"),
+        ("Infobox YouTuber", {"handle": "@JeromeASF"}, YT + "@JeromeASF"),
+        ("YouTuber2", {"handle": "Firelight"}, YT + "@Firelight"),
+        # precedence: channel id > username > user id > handle
+        ("Infobox YouTuber", {"channel id": "UCx", "handle": "h"}, YT + "channel/UCx"),
+        ("YouTuber1", {"username": UC, "handle": "h"}, YT + f"channel/{UC}"),
+        ("YouTuber1", {"username": " "}, None),
+        ("YouTuber1", {}, None),
+    ],
+)
+def test_youtube_url_rules(template, fields, expected):
+    assert youtube_url(fields, template) == expected
 
 
 def test_thumbnail_url_md5_rule():
@@ -130,6 +152,35 @@ def test_to_record_shape(pages):
         to_record(pages["Rocky (disambiguation)"])["url"]
         == "https://youtube.fandom.com/wiki/Rocky_(disambiguation)"
     )
+
+
+def test_description_paragraphs_only(pages):
+    d = description(pages["Anything4views"].text)
+    assert d.startswith(
+        "Chad Roberts (born: March 6, 1996), better known online as anything4views, "
+        "(formerly known as MonkRage) is an Australian YouTuber and streamer."
+    )
+    assert "Gets Pewdiepie's logo" not in d  # list item
+    assert "Chad currently co-hosts" in d
+    assert "Rocky Rakoon" not in description(pages["Rocky (disambiguation)"].text)
+
+
+@pytest.mark.parametrize(
+    "wikitext, expected",
+    [
+        ("A (born: {{Birthdate|1987|11|30}}) and B", "A (born: November 30, 1987) and B"),
+        ("A {{BIRTHYEAR|1988}}, a Dutch", "A (born: 1988), a Dutch"),
+        ("A (born: {{AgeBirthdate|13|2015|2|15}}) is", "A (born: 2001–2002) is"),
+        ("A (Born: June 5, 1986 [Age: {{Age|birth_year=1986}}]) is", "A (Born: June 5, 1986) is"),
+        ("A (born: {{Unknown}}), better", "A, better"),
+        ("A ({{Unknown}}) is", "A is"),
+        ("A (born: {{Birthdate|x}}) is", "A is"),
+        ("Real (parenthetical) stays", "Real (parenthetical) stays"),
+        ("*item\n#item\n;term\n: indented\nText", "Text"),
+    ],
+)
+def test_description_dates_lists_and_leftovers(wikitext, expected):
+    assert description(wikitext) == expected
 
 
 def test_odd_pages_never_raise(pages):
