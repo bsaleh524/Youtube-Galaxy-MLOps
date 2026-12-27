@@ -13,9 +13,10 @@ cd "$(dirname "$0")/.."
 if [ -x "$VENV/bin/airflow" ] && \
    [ "$("$VENV/bin/python" -c 'import importlib.metadata as m; print(m.version("apache-airflow"))' 2>/dev/null)" = "$AIRFLOW_VERSION" ]; then
   echo "Airflow $AIRFLOW_VERSION already installed in $VENV — skipping."
+  uv pip install --python "$VENV/bin/python" pytest --constraint "$CONSTRAINT_URL" >/dev/null  # for make test-dag
   exit 0
 fi
 
 uv venv --python "$PYTHON_VERSION" "$VENV"
-uv pip install --python "$VENV/bin/python" "apache-airflow==${AIRFLOW_VERSION}" --constraint "$CONSTRAINT_URL"
+uv pip install --python "$VENV/bin/python" "apache-airflow==${AIRFLOW_VERSION}" pytest --constraint "$CONSTRAINT_URL"
 echo "Airflow $AIRFLOW_VERSION installed in $VENV."
