@@ -82,7 +82,7 @@ uv run python -m pipeline.publish all --no-gate
 make champion VERSION=<new version>           # a --no-gate publish never becomes champion on its own
 ```
 
-If the gate failed, `make refresh` stopped before `record-changes`, so run `make record-changes` and then `make publish-changes` after the publish.
+If the gate failed, `make refresh` stopped before `record-changes`: run `make record-changes` before the publish, which uploads `changes.json` with the map.
 
 Later weeks use the normal flow above (or the Sunday DAG).
 
