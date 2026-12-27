@@ -4,7 +4,7 @@ Data changes entry, then publish. Thin on purpose: every step is a `make` target
 Imports only Airflow and the standard library (Airflow has its own venv).
 """
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from airflow.providers.standard.operators.bash import BashOperator
@@ -43,7 +43,8 @@ with DAG(
     import_dump = _make("import_dump", "import-dump")
     # A failing quality gate exits non-zero, which stops the run (no changes entry, no publish).
     # The last stdout line (the JSON summary) becomes this task's XCom.
-    pipeline = _make("pipeline", "pipeline", do_xcom_push=True)
+    # One retry as a backstop for a flaky step (embeddings are cached, so a retry is cheap).
+    pipeline = _make("pipeline", "pipeline", do_xcom_push=True, retries=1, retry_delay=timedelta(minutes=5))
     record_changes = _make("record_changes", "record-changes")
     publish = BashOperator(
         task_id="publish",

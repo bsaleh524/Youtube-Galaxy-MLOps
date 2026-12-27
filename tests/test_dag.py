@@ -70,3 +70,10 @@ def test_publish_task_renders_the_target(dag):
     rendered = task.render_template(task.bash_command, {"ti": TI(), **{
         k: v for k, v in dag.user_defined_macros.items()}})
     assert rendered.endswith("make -s publish-changes")
+
+
+def test_pipeline_task_retries_once(dag):
+    from datetime import timedelta
+
+    task = dag.get_task("pipeline")
+    assert task.retries == 1 and task.retry_delay == timedelta(minutes=5)
