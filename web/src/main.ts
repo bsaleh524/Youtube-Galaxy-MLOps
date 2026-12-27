@@ -208,7 +208,7 @@ async function start() {
     onClick: (i) => (i === null ? clearSelection(app) : selectCreator(app, i, false)),
   });
 
-  mountSearchBox($("search"), g, makeSearch(g.titles), (i) => selectCreator(app, i));
+  mountSearchBox($("search"), g, makeSearch(g.titles, g.aliases), (i) => selectCreator(app, i));
   const titleOf = (id: string) => {
     const i = g.index.get(id);
     return i === undefined ? undefined : g.titles[i];

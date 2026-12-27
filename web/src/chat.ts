@@ -17,7 +17,7 @@ export type ChatResult =
       status: "ok";
       mode: "search";
       kind: "topic" | "similar";
-      about: { id: string; title: string } | null;
+      about: { id: string; title: string; via?: string | null } | null; // via: missing from older Workers
       results: ChatHit[];
       index_version: string;
     }

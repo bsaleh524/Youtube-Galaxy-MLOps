@@ -117,6 +117,12 @@ button { cursor: pointer; }
 .detail .muted { color: var(--muted); font-size: 0.85rem; }
 .detail .flag { color: var(--focus); font-size: 0.85rem; }
 .detail .retry { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 2px 10px; }
+.search-results .via, .chat-head .via { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+.chat .result .removed-tag { align-self: flex-start; font-size: 0.7rem; color: var(--focus); border: 1px solid var(--focus); border-radius: 4px; padding: 0 4px; }
+.channels ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.channels li { display: flex; align-items: center; gap: 8px; }
+.channels .chan-icon { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
+.channels .chan-status { color: var(--muted); font-size: 0.75rem; }
 .neighbours { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .neighbours button {
   width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 5px 6px; font-size: 0.88rem;

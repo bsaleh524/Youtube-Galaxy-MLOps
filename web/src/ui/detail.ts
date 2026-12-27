@@ -36,6 +36,34 @@ function link(href: string, text: string) {
   return a;
 }
 
+/** Shown when there is more than one channel, or the one channel is named differently from the creator. */
+function channelList(d: Detail, title: string): HTMLElement | null {
+  const chans = d.channels ?? [];
+  if (!chans.length || (chans.length === 1 && chans[0].name === title)) return null;
+  const wrap = el("div", "channels");
+  wrap.append(el("h3", undefined, "Channels"));
+  const ul = el("ul");
+  for (const c of chans) {
+    const li = el("li");
+    const thumb = safeUrl(c.thumbnail);
+    if (thumb) {
+      const img = el("img", "chan-icon");
+      img.setAttribute("loading", "lazy");
+      img.setAttribute("referrerpolicy", "no-referrer");
+      img.setAttribute("alt", "");
+      img.src = thumb;
+      img.addEventListener("error", () => img.remove());
+      li.append(img);
+    }
+    const href = safeUrl(c.url);
+    li.append(href ? link(href, c.name) : el("span", undefined, c.name));
+    if (c.status) li.append(el("span", "chan-status", c.status));
+    ul.append(li);
+  }
+  wrap.append(ul);
+  return wrap;
+}
+
 export function renderDetail(root: HTMLElement, v: DetailView): void {
   root.replaceChildren();
   const close = el("button", "close", "×");
@@ -80,11 +108,17 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
     root.append(p);
   } else if (d) {
     if (d.missing_from_wiki_since) root.append(el("p", "flag", `No longer on the wiki (since ${d.missing_from_wiki_since})`));
+    const deleted = d.wiki_status === "deleted";
+    if (deleted) {
+      root.append(el("p", "flag", `Removed from Wikitubia (noticed ${d.deleted_seen ?? "unknown date"})`));
+    }
     if (d.bio) root.append(el("p", "bio", d.bio));
+    const chans = channelList(d, v.title);
+    if (chans) root.append(chans);
     const links = el("p", "links");
     const source = safeUrl(d.source_url);
     const youtube = safeUrl(d.youtube_url);
-    if (source) links.append(link(source, "Read on the YouTube Wiki"));
+    if (source) links.append(link(source, deleted ? "Archived wiki page" : "Read on the YouTube Wiki"));
     if (youtube) links.append(link(youtube, "YouTube channel"));
     root.append(links);
   }

@@ -41,6 +41,21 @@ describe("toGalaxy", () => {
     expect(g.version).toBe("v1");
   });
 
+  it("loads removed rows and aliases from nodes.json", () => {
+    const g = toGalaxy("v1", { ...NODES, removed: [1], alias_row: [0, 2], alias: ["Old Alpha", "G2"] }, CLUSTERS);
+    expect(g.removed).toEqual(new Set([1]));
+    expect(g.aliases).toEqual([
+      { row: 0, name: "Old Alpha" },
+      { row: 2, name: "G2" },
+    ]);
+  });
+
+  it("loads an old nodes.json without removed or alias as empty", () => {
+    const g = toGalaxy("v1", NODES, CLUSTERS);
+    expect(g.removed.size).toBe(0);
+    expect(g.aliases).toEqual([]);
+  });
+
   it("throws when a column has a different length", () => {
     expect(() => toGalaxy("v1", { ...NODES, y2: [1, 2] }, CLUSTERS)).toThrow(DataError);
   });
