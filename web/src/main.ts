@@ -55,10 +55,13 @@ function setHash(s: HashState) {
   history.replaceState(null, "", h || location.pathname + location.search);
 }
 
-/** Neighbour positions of creator i (known ids only), or [] until neighbours.json has loaded. */
+/** Visible neighbour positions of creator i (known ids only), or [] until neighbours.json has loaded.
+ * Removed creators are left out while hidden: no lines to invisible points, no list entry that flips the toggle. */
 function neighbourIdx(app: App, i: number): number[] {
   const ids = app.neighbours?.[app.g.ids[i]] ?? [];
-  return ids.map((id) => app.g.index.get(id)).filter((j): j is number => j !== undefined);
+  return ids
+    .map((id) => app.g.index.get(id))
+    .filter((j): j is number => j !== undefined && isVisible(app, j));
 }
 
 function showDetail(app: App, i: number | null) {

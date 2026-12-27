@@ -70,4 +70,23 @@ describe("removed creators in the app", () => {
     expect(app.selected).toBe(0);
     clearSelection(app);
   });
+
+  it("similar creators and their lines leave out removed creators while hidden", () => {
+    const { app, map } = build(false);
+    app.neighbours = { fandom_1: ["fandom_2", "fandom_3"] }; // fandom_2 (Beta) is removed
+    selectCreator(app, 0);
+    expect(map.setLinks).toHaveBeenLastCalledWith(0, [2]);
+    const names = [...document.querySelectorAll("#detail .neighbours button")].map((b) => b.textContent);
+    expect(names).toEqual(["Gamma"]);
+    expect(app.settings.showRemoved).toBe(false);
+  });
+
+  it("similar creators include removed creators while shown", () => {
+    const { app, map } = build(true);
+    app.neighbours = { fandom_1: ["fandom_2", "fandom_3"] };
+    selectCreator(app, 0);
+    expect(map.setLinks).toHaveBeenLastCalledWith(0, [1, 2]);
+    const names = [...document.querySelectorAll("#detail .neighbours button")].map((b) => b.textContent);
+    expect(names).toEqual(["Beta", "Gamma"]);
+  });
 });
