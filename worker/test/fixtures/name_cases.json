@@ -1,5 +1,5 @@
 {
- "notes": "Shared by tests/test_name_lookup.py and worker/test/names.test.ts. Row = index into titles; null = no creator named. NFKD keeps ß, so 'strasse tv' does not match 'Straße TV'. Duplicate 'Vsauce' resolves to the lowest row. 'Minecraft' is a topic word.",
+ "notes": "Shared by tests/test_name_lookup.py and worker/test/names.test.ts. Row = index into titles; null = no creator named. NFKD keeps ß, so 'strasse tv' does not match 'Straße TV'. Duplicate 'Vsauce' resolves to the lowest row. 'Minecraft' is a topic word. Aliases are [row, channel name]; a case's optional via is the alias as written (default null). Titles beat aliases; among aliases the lowest row wins.",
  "titles": [
   "Markiplier",
   "Mark Rober",
@@ -12,7 +12,11 @@
   "Vsauce",
   "TJ",
   "Dude Perfect",
-  "Game Theory"
+  "Game Theory",
+  "Anything4views",
+  "Rival Channel",
+  "Cold Ones Official",
+  "Minecraft Guy"
  ],
  "topic_words": [
   "minecraft"
@@ -101,6 +105,57 @@
   {
    "question": "mark rober is cool",
    "row": null
+  },
+  {
+   "question": "like cold ones",
+   "row": 12,
+   "via": "Cold Ones"
+  },
+  {
+   "question": "Cold Ones",
+   "row": 12,
+   "via": "Cold Ones"
+  },
+  {
+   "question": "cold ones official",
+   "row": 14,
+   "via": null
+  },
+  {
+   "question": "like shared name",
+   "row": 13,
+   "via": "Shared Name"
+  },
+  {
+   "question": "like minecraft guy",
+   "row": 15,
+   "via": null
   }
+ ],
+ "aliases": [
+  [
+   12,
+   "Cold Ones"
+  ],
+  [
+   13,
+   "Cold Ones Official"
+  ],
+  [
+   13,
+   "Shared Name"
+  ],
+  [
+   15,
+   "Shared Name"
+  ],
+  [
+   15,
+   "Minecraft"
+  ],
+  [
+   14,
+   "Cold Ones Official"
+  ]
  ]
 }

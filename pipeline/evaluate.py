@@ -29,7 +29,7 @@ import numpy as np
 
 from pipeline.evalset import load_questions, overlap, recall_at_k, reciprocal_rank, summarize
 from pipeline.index_format import IndexData, read_centroids, read_index, read_meta_record
-from pipeline.name_lookup import build_name_index, find_named_creator
+from pipeline.name_lookup import NameHit, build_name_index, find_named_creator
 from pipeline.search import brute_force_search, two_stage_search
 
 K = 8
@@ -51,7 +51,7 @@ class Build:
     ids: list[str]
     titles: list[str]
     topic_words: set[str]
-    names: dict[str, int]
+    names: dict[str, NameHit]
 
 
 def load_build(build_dir: Path) -> Build:
@@ -72,7 +72,7 @@ def load_build(build_dir: Path) -> Build:
         ids=[r["id"] for r in recs],
         titles=titles,
         topic_words=topic,
-        names=build_name_index(titles, topic),
+        names=build_name_index(titles, topic, [(int(r), n) for r, n in im.get("aliases", [])]),
     )
 
 
@@ -85,8 +85,9 @@ def answer(build: Build, question: str, encode: Encode) -> tuple[str, list[int],
     """(kind, two-stage rows, brute-force rows), top 8 each, as the Worker would answer."""
     from pipeline.config import QUERY_PREFIX
 
-    named = find_named_creator(question, build.names)
-    if named is not None:
+    hit = find_named_creator(question, build.names)
+    if hit is not None:
+        named = hit.row
         q = _row_vector(build.index, named)
         two = [r for r, _ in two_stage_search(q, build.centroids, build.index, k=K + 1, **SEARCH)]
         brute = [r for r, _ in brute_force_search(q, build.index, k=K + 1)]

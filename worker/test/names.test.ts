@@ -41,17 +41,17 @@ describe("foldName", () => {
 
 describe("findNamedCreator", () => {
   it("matches a question that is just a title", () => {
-    expect(findNamedCreator("Markiplier", names)).toBe(row("Markiplier"));
-    expect(findNamedCreator("markiplier?", names)).toBe(row("Markiplier"));
+    expect(findNamedCreator("Markiplier", names)).toEqual({ row: row("Markiplier"), via: null });
+    expect(findNamedCreator("markiplier?", names)).toEqual({ row: row("Markiplier"), via: null });
   });
   it("matches a title after a cue", () => {
-    expect(findNamedCreator("channels like Markiplier", names)).toBe(row("Markiplier"));
-    expect(findNamedCreator("YouTubers similar to Mark Rober", names)).toBe(row("Mark Rober"));
-    expect(findNamedCreator("more like dream", names)).toBe(row("Dream"));
-    expect(findNamedCreator("The best creators similar to markiplier", names)).toBe(row("Markiplier"));
+    expect(findNamedCreator("channels like Markiplier", names)).toEqual({ row: row("Markiplier"), via: null });
+    expect(findNamedCreator("YouTubers similar to Mark Rober", names)).toEqual({ row: row("Mark Rober"), via: null });
+    expect(findNamedCreator("more like dream", names)).toEqual({ row: row("Dream"), via: null });
+    expect(findNamedCreator("The best creators similar to markiplier", names)).toEqual({ row: row("Markiplier"), via: null });
   });
   it("prefers the longest title and allows filler words after it", () => {
-    expect(findNamedCreator("like mark rober videos", names)).toBe(row("Mark Rober"));
+    expect(findNamedCreator("like mark rober videos", names)).toEqual({ row: row("Mark Rober"), via: null });
   });
   it("needs a cue or a whole-question match", () => {
     expect(findNamedCreator("minecraft speedruns", names)).toBeNull();
@@ -69,7 +69,7 @@ describe("findNamedCreator", () => {
 
 describe("buildNameIndex", () => {
   it("maps duplicate titles to the lowest row", () => {
-    expect(names.get("target")).toBe(row("Target"));
+    expect(names.get("target")).toEqual({ row: row("Target"), via: null });
   });
 });
 
@@ -104,15 +104,15 @@ describe("topic words", () => {
     expect(findNamedCreator("channels like Minecraft", withTopics)).toBeNull();
   });
   it("still finds other names", () => {
-    expect(findNamedCreator("channels like Markiplier", withTopics)).toBe(row("Markiplier"));
+    expect(findNamedCreator("channels like Markiplier", withTopics)).toEqual({ row: row("Markiplier"), via: null });
   });
 
   it("matches the shared Python fixture (name_cases.json)", async () => {
-    const d = await fixtureJson<{ titles: string[]; topic_words: string[]; cases: { question: string; row: number | null }[] }>(
+    const d = await fixtureJson<{ titles: string[]; topic_words: string[]; aliases: [number, string][]; cases: { question: string; row: number | null; via?: string | null }[] }>(
       "name_cases.json",
     );
-    const names = nameIndexFromTitles(d.titles, new Set(d.topic_words));
+    const names = nameIndexFromTitles(d.titles, new Set(d.topic_words), d.aliases);
     const got = d.cases.map((c) => [c.question, findNamedCreator(c.question, names)]);
-    expect(got).toEqual(d.cases.map((c) => [c.question, c.row]));
+    expect(got).toEqual(d.cases.map((c) => [c.question, c.row === null ? null : { row: c.row, via: c.via ?? null }]));
   });
 });

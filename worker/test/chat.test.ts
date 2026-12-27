@@ -5,7 +5,7 @@ import type { Env } from "../src/env";
 import { readRecord } from "../src/format";
 import { createHandler } from "../src/handler";
 import { getIndex } from "../src/index_loader";
-import { creatorVector } from "../src/names";
+import { creatorVector, nameIndexFromTitles } from "../src/names";
 import { twoStageSearch } from "../src/search";
 
 const SITE = "https://spookypharaoh.com";
@@ -15,7 +15,7 @@ interface Body {
   status: string;
   error?: string;
   kind?: string;
-  about?: { id: string; title: string } | null;
+  about?: { id: string; title: string; via: string | null } | null;
   results?: { id: string; title: string; cluster: unknown; score: number; url: string; snippet: string }[];
   index_version?: string;
   retry_after?: number;
@@ -90,10 +90,32 @@ describe("POST /api/chat — name lookup", () => {
     const { res, body } = await send({ body: { question: "creators like Synthetic 7" } });
     expect(res.status).toBe(200);
     expect(body.kind).toBe("similar");
-    expect(body.about).toEqual({ id, title: "Synthetic 7" });
+    expect(body.about).toEqual({ id, title: "Synthetic 7", via: null });
     expect(body.results!.length).toBe(8);
     expect(body.results!.some((x) => x.id === id)).toBe(false);
     expect(calls()).toBe(0);
+  });
+
+  it("answers an alias question and reports the channel name as via", async () => {
+    const { send, loaded } = await setup();
+    const row = await rowOf("Synthetic 7");
+    const titles = Array.from({ length: loaded.meta.n }, (_, r) => readRecord(loaded.meta, r).title);
+    const names = nameIndexFromTitles(titles, new Set(), [[row, "Cold Ones"]]);
+    const h = createHandler(async () => ({ ...loaded, names }), { embed: () => async () => {
+        throw new Error("no embed for a name lookup");
+      } });
+    const res = await h.fetch!(
+      new Request("http://w/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", Origin: SITE },
+        body: JSON.stringify({ question: "channels like Cold Ones" }),
+      }) as Request<unknown, IncomingRequestCfProperties>,
+      baseEnv,
+      {} as ExecutionContext,
+    );
+    const body = (await res.json()) as Body;
+    expect(body.kind).toBe("similar");
+    expect(body.about).toEqual({ id: readRecord(loaded.meta, row).id, title: "Synthetic 7", via: "Cold Ones" });
   });
 
   it("force_topic skips the name lookup", async () => {
