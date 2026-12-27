@@ -12,7 +12,9 @@ Merge rules (by id, never title):
 - a previous id that is gone (deleted, now a redirect, moved out of namespace 0) keeps every
   last-known field and gets wiki_status "deleted" plus deleted_seen (the first dump that missed it);
 - a deleted id that comes back is "live" again, without deleted_seen;
-- a new id is admitted only if its page is a creator page (wikidump.is_creator_page).
+- a new id is admitted only if its page is a creator page (wikidump.is_creator_page);
+- a page with zero infobox channels is not a creator: a tracked id whose page has none is dropped
+  from the snapshot (live or deleted, not marked deleted), and a new one is not added.
 
 Same dump + same previous snapshot gives byte-identical creators.json. When the merged
 creators.json equals the current snapshot's, no snapshot is written ("unchanged": true).
@@ -43,20 +45,23 @@ def _pid(rid: str) -> int:
 
 
 def _no_changes() -> dict[str, list[str]]:
-    return {"added": [], "deleted": [], "returned": [], "updated": []}
+    return {"added": [], "deleted": [], "returned": [], "updated": [], "dropped_no_channels": []}
 
 
 def merge(previous: list[dict], parsed: dict[str, dict], dump_date: str) -> tuple[list[dict], dict]:
     """Merge parsed dump records into the previous snapshot. Returns (records sorted by pageid, changes).
 
     parsed maps id -> record for every namespace-0 non-redirect page, each with an `_is_creator` flag.
-    changes["deleted"] lists only ids that became deleted in this dump.
+    changes["deleted"] lists only ids that became deleted in this dump. A tracked id whose page now has
+    no channels is removed from the output and listed only in changes["dropped_no_channels"].
     """
     changes = _no_changes()
     out: dict[str, dict] = {}
     for old in map(with_defaults, previous):
         rid = old["id"]
-        if rid in parsed:
+        if rid in parsed and not parsed[rid].get("channels"):
+            changes["dropped_no_channels"].append(rid)  # no infobox channel: not a creator
+        elif rid in parsed:
             new = {k: v for k, v in parsed[rid].items() if k != "_is_creator"}
             new = with_defaults({**new, "wiki_status": "live"})
             new.pop("deleted_seen", None)
@@ -71,7 +76,7 @@ def merge(previous: list[dict], parsed: dict[str, dict], dump_date: str) -> tupl
             out[rid] = {**old, "wiki_status": "deleted", "deleted_seen": dump_date}
             changes["deleted"].append(rid)
     for rid, rec in parsed.items():
-        if rid not in out and rec.get("_is_creator"):
+        if rid not in out and rec.get("_is_creator") and rec.get("channels"):
             out[rid] = with_defaults(
                 {**{k: v for k, v in rec.items() if k != "_is_creator"}, "wiki_status": "live"}
             )
@@ -130,6 +135,8 @@ def import_dump(xml_path: Path, raw_root: Path, dump_name: str, dump_date: str) 
         for r in live
         if r["id"] in old_live
     ]
+    old_titles = {r["id"]: r["title"] for r in previous}
+    dropped = [old_titles[i] for i in changes["dropped_no_channels"]]
     report = {
         "dump": dump_name,
         "dump_date": dump_date,
@@ -147,6 +154,8 @@ def import_dump(xml_path: Path, raw_root: Path, dump_name: str, dump_date: str) 
             "updated": len(changes["updated"]),
             "channels": sum(len(r["channels"]) for r in live),
         },
+        "dropped_no_channels": len(dropped),
+        "dropped_no_channels_titles": sorted(dropped),
         "zero_channel_pages": sum(1 for r in live if not r["channels"]),
         "seed_text_overlap": round(statistics.median(overlaps), 4) if overlaps else None,
         "unknown_fields": dict(sorted(unknown.items(), key=lambda kv: (-kv[1], kv[0]))),

@@ -18,7 +18,7 @@ def rec(pid: int, description: str = "text", **extra) -> dict:
         "thumbnail": None,
         "youtube_url": None,
         "url": f"https://youtube.fandom.com/wiki/Page_{pid}",
-        "channels": [],
+        "channels": [{"url": "https://www.youtube.com/@c", "name": "c"}],
         "wiki_status": "live",
         **extra,
     }
@@ -89,7 +89,13 @@ def test_deleted_seen_kept_on_later_imports():
     prev, _ = merge([rec(5)], {}, D1)
     prev, changes = merge(prev, {}, D2)
     assert prev[0]["deleted_seen"] == D1
-    assert changes == {"added": [], "deleted": [], "returned": [], "updated": []}
+    assert changes == {
+        "added": [],
+        "deleted": [],
+        "returned": [],
+        "updated": [],
+        "dropped_no_channels": [],
+    }
 
 
 def test_merge_sorts_by_numeric_pageid():
@@ -118,7 +124,7 @@ def test_import_is_byte_identical(tmp_path):
     data_a = (current_dir(a) / "creators.json").read_bytes()
     assert data_a == (current_dir(b) / "creators.json").read_bytes()
     got = by_id(json.loads(data_a))
-    assert got["fandom_543004"]["wiki_status"] == "live"
+    assert "fandom_543004" not in got  # its page has no channels: dropped, not marked deleted
     assert got["fandom_557475"]["title"] == "PaperPlane"
     assert got["fandom_1681"]["wiki_status"] == "deleted"
     assert "fandom_125281" in got and "fandom_900001" in got  # new creators admitted
@@ -137,7 +143,7 @@ def test_import_report(tmp_path):
     assert report["counts"]["live"] == report["counts"]["records"] - 2
     assert sorted(report["changes"]["deleted"]) == ["fandom_1681", "fandom_4351"]
     assert "fandom_125281" in report["changes"]["added"]
-    assert set(report["changes"]["updated"]) == {"fandom_543004", "fandom_557475"}
+    assert set(report["changes"]["updated"]) == {"fandom_557475"}
     assert isinstance(report["unknown_fields"], dict)
     assert isinstance(report["zero_channel_pages"], int)
     assert 0.0 <= report["seed_text_overlap"] <= 1.0
@@ -153,7 +159,13 @@ def test_unchanged_import_writes_no_snapshot(tmp_path):
     second = import_dump(MINI, raw, "mini", D2)
     assert first["unchanged"] is False and second["unchanged"] is True
     assert sorted(p.name for p in (raw / "snapshots").iterdir()) == snaps
-    assert second["changes"] == {"added": [], "deleted": [], "returned": [], "updated": []}
+    assert second["changes"] == {
+        "added": [],
+        "deleted": [],
+        "returned": [],
+        "updated": [],
+        "dropped_no_channels": [],
+    }
     # the re-run must not overwrite the report of the import that made the snapshot
     saved = json.loads(
         (tmp_path / "runs" / "import-mini" / "report.json").read_text(encoding="utf-8")
@@ -173,3 +185,42 @@ def test_unchanged_import_writes_no_snapshot(tmp_path):
 )
 def test_token_overlap(new, old, want):
     assert token_overlap(new, old) == pytest.approx(want)
+
+
+def test_tracked_live_record_losing_channels_is_dropped():
+    old = rec(1, "old")
+    merged, changes = merge([old], parsed_of(rec(1, "new", channels=[])), D1)
+    assert merged == []
+    assert all("fandom_1" not in v for k, v in changes.items() if k != "dropped_no_channels")
+    assert changes["dropped_no_channels"] == ["fandom_1"]
+
+
+def test_deleted_record_returning_without_channels_is_dropped():
+    old = rec(1, "old", wiki_status="deleted", deleted_seen=D1)
+    merged, changes = merge([old], parsed_of(rec(1, "back", channels=[])), D2)
+    assert merged == [] and changes["returned"] == []
+    assert changes["dropped_no_channels"] == ["fandom_1"]
+
+
+def test_new_creator_without_channels_is_not_added():
+    merged, changes = merge([], parsed_of(rec(2, "new", channels=[])), D1)
+    assert merged == [] and changes["added"] == []
+    merged, changes = merge([], parsed_of(rec(2, "new")), D1)
+    assert [r["id"] for r in merged] == ["fandom_2"] and changes["added"] == ["fandom_2"]
+
+
+def test_absent_deleted_record_without_channels_is_kept():
+    old = rec(3, "gone", channels=[], wiki_status="deleted", deleted_seen=D1)
+    merged, changes = merge([old], {}, D2)
+    assert merged == [old] and changes["dropped_no_channels"] == []
+
+
+def test_report_counts_dropped_titles(tmp_path):
+    raw = tmp_path / "raw"
+    _seed(raw)
+    report = import_dump(MINI, raw, "mini", D1)
+    # fandom_543004 (disambiguation page, no infobox channels) is dropped; titles come from the old record
+    assert report["dropped_no_channels"] == 1
+    assert report["dropped_no_channels_titles"] == ["Page 543004"]
+    assert report["changes"]["dropped_no_channels"] == ["fandom_543004"]
+    assert report["zero_channel_pages"] == 0
