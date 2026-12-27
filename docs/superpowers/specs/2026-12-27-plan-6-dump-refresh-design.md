@@ -36,7 +36,8 @@ Today's map comes from a one-off scrape (the "seed", 20,807 creators). There is 
 2. `make import-dump`: turn a dump into a new raw snapshot with the same record format as today plus new fields. The same dump must always give a byte-identical `creators.json`.
 3. Deleted creators stay on the map, marked as removed from the wiki, with an archive link as their source.
 4. Every channel on a page is shown on the creator card. The map search and the chat name lookup find a creator by any of its channel names.
-5. A weekly Airflow DAG runs: fetch → import → `make pipeline` (embed → cluster assign → build → eval → gate) → publish when the gate passes.
+5. A weekly Airflow DAG runs every Sunday: fetch → import → `make pipeline` (embed → cluster assign → build → eval → gate) → publish when the gate passes.
+6. The map says it updates weekly, every Sunday, and has a **"Data changes"** section showing, week by week, who was added and who was deleted from the wiki. A week with nothing new says "No data changes this week". (Owner, 2026-12-27: not "release notes", but a showcase of what changed.)
 
 ## Non-goals
 
@@ -120,9 +121,29 @@ Today's map comes from a one-off scrape (the "seed", 20,807 creators). There is 
 - **The Worker name index** adds the same aliases, shipped in `index_manifest.json` as `aliases: [[row, name], …]`. The Python mirror (`pipeline/name_lookup.py`) reads the same list, and the shared fixture gains alias cases. A title always beats an alias, and the lowest row wins among equal aliases.
 - **Chat:** name lookups ("like Cold Ones") resolve through aliases, and the results show "via <channel>".
 
+### Data changes (owner request)
+- Every weekly run appends one entry to `data/changes.json` (kept across builds, newest first), dated that Sunday:
+  - `added`: new creators, as `[{id, title}]`;
+  - `deleted`: creators newly marked deleted that week, as `[{id, title}]`;
+  - `updated`: a count of creators whose text changed;
+  - `dump`: the dump date, or `null` when no new dump was found.
+- An entry with nothing added, deleted or updated is a "no change" week.
+- Published as `galaxy/changes.json`, unversioned like `manifest.json` and served `no-cache`. Uploaded every Sunday run, even when the map itself didn't change, so a quiet week still shows up.
+- On the page:
+  - the footer says "Updates weekly, every Sunday · Data changes";
+  - "Data changes" opens a small panel listing weeks, newest first, with the latest one expanded;
+  - each week shows "+N added · −N removed from the wiki · N updated", with the names listed;
+  - a name selects that creator on the map (deleted creators are still on it);
+  - a quiet week reads "No data changes this week";
+  - long lists (the first import adds 903 and removes 4,907) are collapsed behind "show all".
+- The panel keeps the last 12 weeks; the full history stays in `data/changes.json`.
+- The first import's entry is labelled as the switch from the old scrape to the wiki dump.
+
 ### Weekly job (`dags/galaxy_refresh.py`)
-- A thin Airflow DAG that shells out to `make` targets: `fetch-dump` → `import-dump` → `pipeline` → `publish`. Schedule: weekly, plus manual trigger; no catch-up.
-- Each step skips cleanly when nothing changed: no new dump, then the same snapshot sha, then `pipeline` reports "nothing changed", and publish is not run.
+- A thin Airflow DAG that shells out to `make` targets: `fetch-dump` → `import-dump` → `pipeline` → `record-changes` → `publish`.
+- Schedule: Sundays, plus manual trigger; no catch-up.
+- Each step skips cleanly when nothing changed: no new dump, then the same snapshot sha, then `pipeline` reports "nothing changed".
+- In that case, only `changes.json` (the "no data changes" entry) is uploaded (`publish changes`).
 - A failing gate stops the run (`make pipeline` exits 1) and nothing is published.
 - Uses the existing `scripts/setup_airflow.sh` and `start_airflow.sh`. It runs only while the owner's machine is on.
 
@@ -132,7 +153,7 @@ Today's map comes from a one-off scrape (the "seed", 20,807 creators). There is 
 
 ## Risks
 
-- After the first import, most live creators are placed by assign. The drift warning will say "re-cluster recommended". This is expected; re-clustering is a separate owner decision.
+- After the first import, most live creators are placed by assign. The pipeline's internal drift log ("re-cluster recommended") stays a log line only: it is never shown on the site and never blocks a run. Re-clustering is a separate owner decision; the site instead shows the weekly "Data changes".
 - Dumps are regenerated irregularly, so the weekly job may find nothing for weeks.
 - Unusual infobox fields or wikitext may slip through. The import report lists unrecognised fields so they can be added deliberately.
 
