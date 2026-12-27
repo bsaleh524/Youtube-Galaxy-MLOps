@@ -3,9 +3,11 @@ Each step runs in its own process (torch and numba segfault when they share one)
 
     uv run python -m pipeline.run [--force]
 
-Skips everything and prints "nothing changed" when the last build was made from the same
-inputs: the current snapshot's sha256, data/cluster_names.json and the model's fit run. Each
-build records these in its manifest under "inputs".
+Skips everything and prints "nothing changed" when the newest build made from the same inputs
+(the current snapshot's sha256, data/cluster_names.json and the model's fit run; each build
+records these in its manifest under "inputs") also passed its quality gate. If that build failed
+the gate or has no gate result, it stops with exit 1 instead: a rerun must never turn a failed
+gate into a green "skipped" run. `--force` always rebuilds.
 """
 
 from __future__ import annotations
@@ -39,13 +41,21 @@ def current_inputs(data_dir: Path) -> dict:
     }
 
 
-def latest_build_inputs(artifacts: Path) -> dict | None:
+def _builds_newest_first(artifacts: Path) -> list[tuple[str, dict]]:
+    """(version, manifest) for every build with a manifest, newest first."""
     builds = sorted(p for p in Path(artifacts).glob("*") if p.is_dir() and not p.name.startswith("."))
+    out = []
     for b in reversed(builds):
         m = b / "manifest.json"
         if m.exists():
-            return json.loads(m.read_text(encoding="utf-8")).get("inputs")
-    return None
+            manifest = json.loads(m.read_text(encoding="utf-8"))
+            out.append((manifest.get("version") or b.name, manifest))
+    return out
+
+
+def matching_build(artifacts: Path, inputs: dict) -> str | None:
+    """The version of the newest build made from `inputs`, or None."""
+    return next((v for v, m in _builds_newest_first(artifacts) if m.get("inputs") == inputs), None)
 
 
 Step = tuple[str, Callable[[list[str]], int]]
@@ -73,9 +83,19 @@ def run(data_dir: Path, steps: list[Step], force: bool = False, log=print) -> di
     """Run steps in order unless inputs match the last build. Returns a summary."""
     data_dir = Path(data_dir)
     if not force and (data_dir / "model" / "galaxy" / "model.json").exists():
-        last = latest_build_inputs(data_dir / "artifacts" / "galaxy")
-        if last is not None and last == current_inputs(data_dir):
-            log("nothing changed since the last build; skipping (use --force to rebuild)")
+        version = matching_build(data_dir / "artifacts" / "galaxy", current_inputs(data_dir))
+        if version is not None:
+            from types import SimpleNamespace
+
+            from pipeline.publish import gate_ok  # stdlib-only module; no torch/numba here
+
+            ok, why = gate_ok(SimpleNamespace(data_dir=data_dir), version)
+            if not ok:
+                raise SystemExit(
+                    f"the last build from these inputs ({version}) did not pass the gate ({why}); "
+                    "fix it (`make eval`, `make gate`, or rebuild with --force), "
+                    "or publish it by hand with --no-gate")
+            log(f"nothing changed since build {version} (gate passed); skipping (use --force to rebuild)")
             return {"skipped": True, "seconds": {}}
     seconds = {}
     for name, fn in steps:

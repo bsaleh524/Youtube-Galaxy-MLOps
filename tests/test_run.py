@@ -34,6 +34,7 @@ def test_runs_all_steps_when_never_built(tmp_path):
 def test_skips_when_inputs_unchanged(tmp_path):
     setup(tmp_path)
     record_build(tmp_path)
+    write_gate(tmp_path, "20261118-000000-aaaaaaaa", passed=True)
     calls, logs = [], []
     out = run(tmp_path, steps(calls), log=logs.append)
     assert calls == [] and out["skipped"] is True and "nothing changed" in logs[0]
@@ -57,6 +58,7 @@ def test_reruns_when_an_input_changes(tmp_path, change):
 def test_force_and_failing_step(tmp_path):
     setup(tmp_path)
     record_build(tmp_path)
+    write_gate(tmp_path, "20261118-000000-aaaaaaaa", passed=True)
     calls = []
     assert run(tmp_path, steps(calls), force=True, log=lambda s: None)["skipped"] is False
     with pytest.raises(SystemExit, match="cluster failed"):
@@ -87,3 +89,47 @@ def test_main_steps_are_one_subprocess_each():
     assert seen == [[sys.executable, "-m", f"pipeline.{m}"] for m in
                     ("embed", "cluster", "build_artifacts", "evaluate", "gate")]
     assert codes == [0, 1, 2, 3, 4]  # exit codes propagate
+
+
+# ---------------------------------------------------------------- a failed gate must never turn into a skip
+
+def write_gate(tmp_path, version, passed):
+    d = tmp_path / "runs" / f"eval-{version}"
+    d.mkdir(parents=True, exist_ok=True)
+    checks = [{"name": "recall", "passed": passed}]
+    (d / "gate.json").write_text(json.dumps({"version": version, "passed": passed, "checks": checks}))
+
+
+def test_rerun_after_failed_gate_is_not_a_green_skip(tmp_path):
+    setup(tmp_path)
+    v = "20261118-000000-aaaaaaaa"
+    record_build(tmp_path, v)
+    write_gate(tmp_path, v, passed=False)
+    calls = []
+    with pytest.raises(SystemExit, match=f"last build from these inputs \\({v}\\) did not pass the gate"):
+        run(tmp_path, steps(calls), log=lambda s: None)
+    assert calls == []
+
+
+def test_rerun_with_no_gate_result_is_not_a_green_skip(tmp_path):
+    setup(tmp_path)
+    record_build(tmp_path)
+    with pytest.raises(SystemExit, match="did not pass the gate"):
+        run(tmp_path, steps([]), log=lambda s: None)
+
+
+def test_skips_when_matching_build_passed_gate(tmp_path):
+    setup(tmp_path)
+    v = "20261118-000000-aaaaaaaa"
+    record_build(tmp_path, v)
+    write_gate(tmp_path, v, passed=True)
+    assert run(tmp_path, steps([]), log=lambda s: None)["skipped"] is True
+
+
+def test_force_rebuilds_after_failed_gate(tmp_path):
+    setup(tmp_path)
+    v = "20261118-000000-aaaaaaaa"
+    record_build(tmp_path, v)
+    write_gate(tmp_path, v, passed=False)
+    calls = []
+    assert run(tmp_path, steps(calls), force=True, log=lambda s: None)["skipped"] is False and len(calls) == 3
