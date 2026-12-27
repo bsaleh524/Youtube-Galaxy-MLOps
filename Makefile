@@ -4,7 +4,7 @@
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -13,6 +13,9 @@ help:        ## list pipeline targets
 	@grep -E '^[a-z-]+: +##' $(MAKEFILE_LIST) | sed -E 's/: +## /\t/' | expand -t 12
 
 # --- Local pipeline (data stays in data/, never committed) ---
+
+fetch-dump:  ## check for a new Wikitubia dump; download it if new (data/dumps/)
+	$(PY) pipeline.dump_fetch
 
 seed:        ## snapshot the seed dataset + seed cluster names
 	$(PY) pipeline.seed
