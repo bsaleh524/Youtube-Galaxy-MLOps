@@ -3,6 +3,11 @@
     uv run python -m pipeline.publish galaxy|home|all [--to-dir DIR] [--data-only] [--version V] [--dry-run] [--no-gate]
     uv run python -m pipeline.publish changes [--to-dir DIR] [--dry-run]     (galaxy/changes.json only, ungated)
     uv run python -m pipeline.publish worker [--version V] [--dry-run] [--stage-only] [--no-gate]
+    uv run python -m pipeline.publish needs-publish [--to-dir DIR]   (prints publish or publish-changes)
+
+`needs-publish` is the Sunday DAG's choice: `publish` when the newest build that passed its gate is
+newer than the live one, else `publish-changes`. It only reads galaxy/manifest.json from the remote,
+and exits 1 (printing nothing) when it can't read the live version.
 
 Quality gate (Plan 5): publishing a build anywhere live (galaxy, all, worker) needs a passing
 data/runs/eval-<version>/gate.json newer than its report.json (`make eval`, `make gate`).
@@ -458,6 +463,45 @@ def gate_ok(settings, version: str) -> tuple[bool, str]:
     return True, f"build {version}: gate passed"
 
 
+def newest_passed_build(settings, artifacts: Path) -> str | None:
+    """The version of the newest local build whose gate passed (and is up to date), or None."""
+    builds = sorted((p for p in Path(artifacts).iterdir() if p.is_dir() and not p.name.startswith(".")),
+                    reverse=True) if Path(artifacts).is_dir() else []
+    for b in builds:
+        if (b / "manifest.json").exists():
+            version = _version(b)
+            if gate_ok(settings, version)[0]:
+                return version
+    return None
+
+
+def publish_decision(settings, artifacts: Path, remote: Remote, galaxy_dir: str) -> str:
+    """`publish` if the newest gate-passed build is newer than the live version, else `publish-changes`.
+
+    "Newer", not just "different": a build put live by hand (`--no-gate`) or a rollback is never
+    replaced by an older passed build. Versions sort by time (YYYYMMDD-HHMMSS-hash).
+    Raises RuntimeError when the live version can't be read: never guess.
+    """
+    live = live_version(remote, galaxy_dir)
+    if live is None:
+        raise RuntimeError(f"could not read the live version from {_join(galaxy_dir, 'manifest.json')}")
+    passed = newest_passed_build(settings, artifacts)
+    return "publish" if passed is not None and passed > live else "publish-changes"
+
+
+def _needs_publish(a, settings, artifacts: Path, log) -> int:
+    ctx, _, galaxy_base = _open(a, settings)
+    try:
+        with ctx as remote:
+            target = publish_decision(settings, artifacts, remote, galaxy_base)
+    except (RuntimeError, OSError) as err:
+        log(f"ERROR: {err}")
+        return 1
+    log(f"needs-publish: {target}")
+    print(target)
+    return 0
+
+
 def set_champion(data_dir: Path, version: str) -> str | None:
     from pipeline.tracking import set_champion as _set
 
@@ -555,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
     from pipeline.config import load_settings
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("target", choices=["galaxy", "home", "all", "rollback", "worker", "changes"])
+    ap.add_argument("target", choices=["galaxy", "home", "all", "rollback", "worker", "changes", "needs-publish"])
     ap.add_argument("version_arg", nargs="?", metavar="VERSION", help="for rollback: the version to switch to")
     ap.add_argument("--to-dir", type=Path, help="write to this local folder instead of Hostinger")
     ap.add_argument("--data-only", action="store_true", help="galaxy data + manifest only (no web/dist)")
@@ -572,6 +616,9 @@ def main(argv: list[str] | None = None) -> int:
         if not a.version_arg:
             ap.error("rollback needs a VERSION")
         return _rollback(a, settings, artifacts, log)
+
+    if a.target == "needs-publish":
+        return _needs_publish(a, settings, artifacts, log)
 
     changes_file = settings.data_dir / CHANGES_FILE
     if a.target == "changes":

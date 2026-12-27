@@ -4,7 +4,7 @@
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump record-changes publish-changes refresh test-dag
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump record-changes publish-changes needs-publish refresh test-dag
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -92,6 +92,9 @@ publish:     ## Worker first (if WORKER_URL is set), then home + galaxy to Hosti
 
 publish-changes: ## upload only galaxy/changes.json (no gate needed)
 	$(PY) pipeline.publish changes
+
+needs-publish: ## print publish (newest gate-passed build is newer than live) or publish-changes; reads the live manifest only
+	@$(PY) pipeline.publish needs-publish
 
 publish-chat: ## deploy only the Worker (chat) with the newest build's index, then check /health
 	$(PY) pipeline.publish worker
