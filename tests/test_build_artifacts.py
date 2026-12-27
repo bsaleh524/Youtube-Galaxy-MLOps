@@ -53,7 +53,8 @@ def test_every_id_once_in_nodes_with_valid_cluster(built):
     out, records, _, _ = built
     nodes = load(out, "nodes.json")
     assert sorted(nodes["id"]) == sorted(records) and len(set(nodes["id"])) == len(records)
-    assert {len(v) for v in nodes.values()} == {len(records)}
+    columns = {k: v for k, v in nodes.items() if not k.startswith("alias") and k != "removed"}
+    assert {len(v) for v in columns.values()} == {len(records)}
     clusters = load(out, "clusters.json")
     assert all(0 <= c < len(clusters) for c in nodes["cluster"])
     assert all(v == round(v, 3) for v in nodes["x2"])
@@ -105,7 +106,7 @@ def test_index_rows_match_cluster_offsets_and_meta(built):
             approx = idx.q[r].astype(np.float32) * idx.scales[r] / 127
             assert np.allclose(approx, X[pos[rec["id"]]], atol=0.02)
     man = load(out, "worker/index_manifest.json")
-    assert man == {"version": "20261118-000000-abcdef12", "n": 12, "dim": DIM, "k": K, "model": "fake"}
+    assert man == {"version": "20261118-000000-abcdef12", "n": 12, "dim": DIM, "k": K, "model": "fake", "aliases": []}
     assert read_centroids(out / "worker" / "centroids.bin").shape == (K, DIM)
 
 
@@ -197,3 +198,73 @@ def test_manifest_chat_url_and_topic_words(tmp_path, built):
     assert load(out, "manifest.json")["chat"] == {"url": "https://x.workers.dev/api/chat"}
     # folded the way worker/src/names.ts foldName folds titles
     assert load(out, "worker/index_manifest.json")["topic_words"] == ["minecraft", "music", "pokemon"]
+
+
+def _build_with(tmp_path, built, edits, name="x"):
+    _, records, X, model = built
+    records = {k: dict(v) for k, v in records.items()}
+    for rid, patch in edits.items():
+        records[rid].update(patch)
+    return build(records, X, model, {}, tmp_path / name, f"20261118-0000{len(name):02d}-abcdef12")
+
+
+def _all_details(out):
+    details = {}
+    for f in (out / "details").glob("*.json"):
+        details.update(json.loads(f.read_text(encoding="utf-8")))
+    return details
+
+
+CH = lambda name, status="live": {"name": name, "url": f"https://www.youtube.com/@{name}", "thumbnail": None, "status": status}
+
+
+def test_details_carry_channels_and_status(tmp_path, built):
+    chans = [CH("Alpha"), CH("Beta", "deleted")]
+    out = _build_with(tmp_path, built, {"fandom_102": {"channels": chans}})
+    d = _all_details(out)
+    assert d["fandom_102"]["channels"] == chans and d["fandom_102"]["wiki_status"] == "live"
+    assert "deleted_seen" not in d["fandom_102"]
+    assert d["fandom_103"]["channels"] == [] and d["fandom_103"]["wiki_status"] == "live"  # seed-era defaults
+
+
+def test_deleted_source_is_archive_link(tmp_path, built):
+    out = _build_with(tmp_path, built, {"fandom_103": {
+        "url": "https://youtube.fandom.com/wiki/SDomingo", "wiki_status": "deleted", "deleted_seen": "2026-12-20"}})
+    d = _all_details(out)["fandom_103"]
+    assert d["source_url"] == "https://web.archive.org/web/https://youtube.fandom.com/wiki/SDomingo"
+    assert d["wiki_status"] == "deleted" and d["deleted_seen"] == "2026-12-20"
+    assert _all_details(out)["fandom_102"]["source_url"].startswith("https://youtube.fandom.com/")
+
+
+def test_nodes_removed_and_aliases(tmp_path, built):
+    out = _build_with(tmp_path, built, {
+        "fandom_102": {"channels": [CH("Minecraft Builder"), CH("Brick Man"), CH("Brick Man"), CH("Blöck Pal")]},
+        "fandom_101": {"channels": [CH("Other")]},
+        "fandom_103": {"wiki_status": "deleted", "deleted_seen": "2026-12-20"},
+    })
+    nodes = load(out, "nodes.json")
+    assert nodes["removed"] == [nodes["id"].index("fandom_103")]
+    # title == channel name -> no alias; duplicates collapse; rows ascending then channel order
+    assert nodes["alias_row"] == [3, 4, 4]
+    assert nodes["alias"] == ["Other", "Brick Man", "Blöck Pal"]
+
+
+def test_worker_aliases_use_meta_row_order(tmp_path, built):
+    out = _build_with(tmp_path, built, {
+        "fandom_102": {"channels": [CH("Brick Man")]},
+        "fandom_101": {"channels": [CH("Other"), CH("Another")]},
+    })
+    aliases = load(out, "worker/index_manifest.json")["aliases"]
+    meta = (out / "worker" / "meta.bin").read_bytes()
+    assert [a[1] for a in aliases] == ["Other", "Another", "Brick Man"]
+    assert [a[0] for a in aliases] == sorted(a[0] for a in aliases)
+    owner = {a[1]: read_meta_record(meta, a[0])["id"] for a in aliases}
+    assert owner == {"Other": "fandom_101", "Another": "fandom_101", "Brick Man": "fandom_102"}
+    nodes = load(out, "nodes.json")
+    assert nodes["alias_row"] != [a[0] for a in aliases]  # nodes rows differ from worker rows here
+
+
+def test_manifest_counts_removed(tmp_path, built):
+    out = _build_with(tmp_path, built, {"fandom_103": {"wiki_status": "deleted"}})
+    assert load(out, "manifest.json")["removed"] == 1
+    assert load(built[0], "manifest.json")["removed"] == 0

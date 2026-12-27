@@ -7,10 +7,13 @@ embeddings sha256>):
 
     manifest.json              version, built_at, counts, model, metrics, attribution, inputs
                                (what it was built from; `make pipeline` skips if unchanged), files + sizes
-    nodes.json                 columnar {id, title, cluster, x2, y2, x3, y3, z3}; cluster = position in clusters.json
+    nodes.json                 columnar {id, title, cluster, x2, y2, x3, y3, z3, removed,
+                               alias_row, alias}; cluster = position in clusters.json; removed = rows of
+                               wiki-deleted creators; alias_row/alias = channel names that differ from the title
     neighbors.json             {id: [10 ids]}
     clusters.json              [{key, name, colour, size, leader_id, cx2, cy2, cx3, cy3, cz3}]
-    details/cluster_<key>.json {id: {bio, source_url, youtube_url, thumbnail}}
+    details/cluster_<key>.json {id: {bio, source_url, youtube_url, thumbnail,
+                               channels, wiki_status, deleted_seen?}}
     worker/index.bin, centroids.bin, meta.bin, index_manifest.json   (pipeline/index_format.py)
 
 Everything references creators by id; no consumer should rely on row order. Owner names in
@@ -36,6 +39,8 @@ import numpy as np
 from pipeline import clusterlib
 from pipeline.galaxy_model import GalaxyModel
 from pipeline.index_format import IndexData, quantize_rows, write_centroids, write_index, write_meta
+from pipeline.name_lookup import fold_name
+from pipeline.snapshot import with_defaults
 
 BIO_CHARS = 500
 SNIPPET_CHARS = 400
@@ -79,13 +84,33 @@ def _dump(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+ARCHIVE_PREFIX = "https://web.archive.org/web/"
+
+
+def _aliases(r: dict) -> list[str]:
+    """Channel names worth searching by: fold differs from the title's, one per fold, channel order."""
+    seen = {fold_name(r["title"])}
+    out = []
+    for ch in r["channels"]:
+        f = fold_name(ch["name"])
+        if f not in seen:
+            seen.add(f)
+            out.append(ch["name"])
+    return out
+
+
 def _detail(r: dict) -> dict:
+    deleted = r["wiki_status"] == "deleted"
     d = {
         "bio": cut(r.get("description"), BIO_CHARS),
-        "source_url": r["url"],
+        "source_url": ARCHIVE_PREFIX + r["url"] if deleted else r["url"],
         "youtube_url": r.get("youtube_url"),
         "thumbnail": r.get("thumbnail"),
+        "channels": r["channels"],
+        "wiki_status": r["wiki_status"],
     }
+    if r.get("deleted_seen"):
+        d["deleted_seen"] = r["deleted_seen"]
     if r.get("missing_from_wiki_since"):  # page vanished from the wiki; kept and flagged (issue #4)
         d["missing_from_wiki_since"] = r["missing_from_wiki_since"]
     return d
@@ -112,6 +137,7 @@ def build(
     chat panel. topic_words go into the Worker's index_manifest.json: titles equal to one of them
     never count as creator names in the chat's name lookup (worker/src/names.ts)."""
     ids = model.ids
+    records = {rid: with_defaults(r) for rid, r in records.items()}  # seed-era snapshots lack channels
     missing = [rid for rid in ids if rid not in records]
     if missing:
         raise ValueError(f"{len(missing)} model ids missing from the snapshot (e.g. {missing[0]})")
@@ -154,6 +180,8 @@ def build(
             })
         _dump(tmp / "clusters.json", clusters)
 
+        removed = [i for i, rid in enumerate(ids) if records[rid]["wiki_status"] == "deleted"]
+        alias_pairs = [(i, name) for i, rid in enumerate(ids) for name in _aliases(records[rid])]
         _dump(tmp / "nodes.json", {
             "id": list(ids),
             "title": [records[rid]["title"] for rid in ids],
@@ -163,6 +191,9 @@ def build(
             "x3": _round(model.xyz3[:, 0]),
             "y3": _round(model.xyz3[:, 1]),
             "z3": _round(model.xyz3[:, 2]),
+            "removed": removed,
+            "alias_row": [i for i, _ in alias_pairs],
+            "alias": [name for _, name in alias_pairs],
         })
         _dump(tmp / "neighbors.json", {rid: [ids[j] for j in model.neighbors[i]] for i, rid in enumerate(ids)})
 
@@ -175,6 +206,8 @@ def build(
         order = np.argsort(labels, kind="stable")
         offsets = np.zeros(k + 1, dtype=np.uint32)
         offsets[1:] = np.cumsum(np.bincount(labels, minlength=k))
+        worker_row = {int(i): w for w, i in enumerate(order)}
+        worker_aliases = sorted(([worker_row[i], name] for i, name in alias_pairs), key=lambda a: a[0])  # stable
         q, scales = quantize_rows(X[order])
         w = tmp / "worker"
         w.mkdir()
@@ -193,6 +226,7 @@ def build(
         _dump(w / "index_manifest.json", {
             "version": version, "n": len(ids), "dim": int(X.shape[1]), "k": k,
             "model": model.meta["embedding_model"],
+            "aliases": worker_aliases,
             **({"topic_words": sorted({fold_word(w) for w in topic_words})} if topic_words else {}),
         })
 
@@ -203,6 +237,7 @@ def build(
             "version": version,
             "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "creators": len(ids),
+            "removed": len(removed),
             "clusters": sum(c["size"] > 0 for c in clusters),
             "embedding_model": model.meta["embedding_model"],
             "metrics": {
