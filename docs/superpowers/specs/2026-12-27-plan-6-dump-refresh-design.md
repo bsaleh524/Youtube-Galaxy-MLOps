@@ -121,6 +121,14 @@ Today's map comes from a one-off scrape (the "seed", 20,807 creators). There is 
 - **The Worker name index** adds the same aliases, shipped in `index_manifest.json` as `aliases: [[row, name], …]`. The Python mirror (`pipeline/name_lookup.py`) reads the same list, and the shared fixture gains alias cases. A title always beats an alias, and the lowest row wins among equal aliases.
 - **Chat:** name lookups ("like Cold Ones") resolve through aliases, and the results show "via <channel>".
 
+### "Show removed creators" toggle (owner request)
+- A new toggle next to 2D/3D and performance: **"Removed creators"**, off by default. Its choice is remembered in `localStorage` with the other settings.
+- When it's off, removed creators are left out of the map dots, the search box, the cluster member lists and the cluster sizes shown in the list.
+- A direct link or a "Data changes" name that points to a removed creator still opens it, and turns the toggle on.
+- When it's on, removed dots are drawn dimmer, so they read as "historical".
+- `nodes.json` gains `removed`, a list of rows marked deleted (small, and the site needs it before the details load).
+- Chat results are not filtered: the Worker doesn't know about the toggle. A removed creator in a chat answer shows "Removed from wiki" and is still clickable, which turns the toggle on.
+
 ### Data changes (owner request)
 - Every weekly run appends one entry to `data/changes.json` (kept across builds, newest first), dated that Sunday:
   - `added`: new creators, as `[{id, title}]`;
@@ -149,7 +157,10 @@ Today's map comes from a one-off scrape (the "seed", 20,807 creators). There is 
 
 ### Gate and eval
 - No threshold changes. Deleted creators stay, so the creator count doesn't drop.
-- The questions file is unchanged, so recall is compared with the champion. If the first import moves recall by more than 0.05, the gate fails and the owner decides (`--no-gate` exists).
+- The questions file is unchanged, so recall is compared with the champion.
+- **First import (owner, 2026-12-27):** published with `--no-gate`, whatever the gate says. Recall drift is investigated separately in issue #15. The gate still runs and its report is kept, so #15 has the numbers.
+- A `--no-gate` publish never becomes the champion (Plan 5). After the first import is live, mark it with `make champion VERSION=<v>`, so later weeks compare with it rather than the old scrape. That is the owner's go; it's a documented step, not automatic.
+- Later weekly runs are gated as normal.
 
 ## Risks
 
