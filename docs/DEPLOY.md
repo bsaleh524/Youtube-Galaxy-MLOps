@@ -82,9 +82,13 @@ uv run python -m pipeline.publish all --no-gate
 make champion VERSION=<new version>           # a --no-gate publish never becomes champion on its own
 ```
 
+If the gate failed, `make refresh` stopped before `record-changes`, so run `make record-changes` and then `make publish-changes` after the publish.
+
 Later weeks use the normal flow above (or the Sunday DAG).
 
-If `make refresh` or `make pipeline` stops partway, just run it again: the steps are idempotent and embeddings are cached, so only the unfinished work is redone. If a publish fails after a build, the next Sunday run sees no new data and uploads only `changes.json`, so run `make publish` by hand to put the build live.
+If `make refresh` or `make pipeline` stops partway, just run it again: the steps are idempotent and embeddings are cached, so only the unfinished work is redone. A rerun never turns a failed gate into a pass: when the newest build from the same inputs failed its gate (or has no gate result), `make pipeline` stops with `the last build from these inputs (<version>) did not pass the gate`. Fix it (`make eval`, `make gate`, or `make pipeline FORCE=1`), or publish it by hand with `--no-gate`. Until new data arrives, the pipeline keeps stopping on that build, so the Sunday run stays red even after a `--no-gate` publish.
+
+If a publish fails after a build, the next Sunday run puts it up: its `publish` task runs `make needs-publish`, which compares the newest gate-passed build with the live `galaxy/manifest.json` (read-only) and runs `make publish` when the local build is newer, otherwise `make publish-changes`. If the server can't be read, the task fails. You can also run `make publish` by hand at any time.
 
 ## Rolling back
 
