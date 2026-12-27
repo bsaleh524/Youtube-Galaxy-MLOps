@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIM_ALPHA, fillColours, hexToRgb } from "../src/colour";
+import { DIM_ALPHA, REMOVED_ALPHA, fillColours, hexToRgb } from "../src/colour";
 import { toGalaxy } from "../src/data";
 import { CLUSTERS, NODES } from "./helpers";
 
@@ -34,5 +34,22 @@ describe("fillColours", () => {
   it("reuses the out buffer", () => {
     const out = new Uint8Array(12);
     expect(fillColours(g, null, out)).toBe(out);
+  });
+
+  it("gives a hidden removed row alpha 0, even when kept in focus", () => {
+    const gr = { ...g, removed: new Set([1]) };
+    expect(alphas(fillColours(gr, null))).toEqual([255, 0, 255]);
+    expect(alphas(fillColours(gr, { cluster: 1, keep: [1] }))).toEqual([DIM_ALPHA, 0, 255]);
+  });
+
+  it("draws a shown removed row at reduced alpha (about 40%)", () => {
+    const gr = { ...g, removed: new Set([1]) };
+    expect(REMOVED_ALPHA).toBe(102);
+    expect(alphas(fillColours(gr, null, undefined, true))).toEqual([255, REMOVED_ALPHA, 255]);
+  });
+
+  it("keeps a selected removed row bright when shown", () => {
+    const gr = { ...g, removed: new Set([1]) };
+    expect(alphas(fillColours(gr, { cluster: 1, keep: [1] }, undefined, true))).toEqual([DIM_ALPHA, 255, 255]);
   });
 });

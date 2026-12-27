@@ -1,22 +1,25 @@
 export interface Settings {
   mode: "2d" | "3d";
   performance: boolean;
+  showRemoved: boolean; // draw creators removed from the wiki
 }
 
 const KEY = "galaxy.settings";
-const DEFAULTS: Settings = { mode: "2d", performance: false };
+const DEFAULTS: Settings = { mode: "2d", performance: false, showRemoved: false };
 
 export function loadSettings(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (s && (s.mode === "2d" || s.mode === "3d") && typeof s.performance === "boolean") return s;
+    if (s && (s.mode === "2d" || s.mode === "3d") && typeof s.performance === "boolean") {
+      return { mode: s.mode, performance: s.performance, showRemoved: s.showRemoved === true };
+    }
   } catch {
     // storage blocked or junk: use defaults
   }
   return { ...DEFAULTS };
 }
 
-function save(s: Settings) {
+export function saveSettings(s: Settings) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
@@ -24,8 +27,9 @@ function save(s: Settings) {
   }
 }
 
-export function mountToggles(el: HTMLElement, initial: Settings, onChange: (s: Settings) => void): void {
+export function mountToggles(el: HTMLElement, initial: Settings, onChange: (s: Settings) => void): { sync(s: Settings): void } {
   const s = { ...initial };
+  const refresh: (() => void)[] = [];
   const make = (label: string, title: string, pressed: () => boolean, flip: () => void) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -36,9 +40,10 @@ export function mountToggles(el: HTMLElement, initial: Settings, onChange: (s: S
     b.addEventListener("click", () => {
       flip();
       b.setAttribute("aria-pressed", String(pressed()));
-      save(s);
+      saveSettings(s);
       onChange({ ...s });
     });
+    refresh.push(() => b.setAttribute("aria-pressed", String(pressed())));
     return b;
   };
   el.replaceChildren(
@@ -48,5 +53,14 @@ export function mountToggles(el: HTMLElement, initial: Settings, onChange: (s: S
     make("Performance", "Smaller points, no lines, no animation", () => s.performance, () => {
       s.performance = !s.performance;
     }),
+    make("Removed creators", "Show creators who were removed from the wiki, faded", () => s.showRemoved, () => {
+      s.showRemoved = !s.showRemoved;
+    }),
   );
+  return {
+    sync(next) {
+      Object.assign(s, next);
+      for (const r of refresh) r();
+    },
+  };
 }

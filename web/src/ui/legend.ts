@@ -13,6 +13,8 @@ export interface Legend {
   showMembers(c: number): void;
   /** Back to the cluster list (its filter is kept). Doesn't call onBack. */
   showClusters(): void;
+  /** Show these visible creator counts (by cluster position) on the cluster rows. */
+  setSizes(sizes: number[]): void;
 }
 
 /** Case- and accent-insensitive text for filtering ("Álvaro" → "alvaro"). */
@@ -66,6 +68,7 @@ export function renderLegend(
     const meta = document.createElement("span");
     meta.className = "meta";
     const leader = c.leader_id ? titleOf(c.leader_id) : undefined;
+    meta.dataset.leader = leader ?? "";
     meta.textContent = leader ? `${c.size} · e.g. ${leader}` : `${c.size}`;
     b.append(sw, name, meta);
     b.addEventListener("click", () => onPick(i));
@@ -139,5 +142,13 @@ export function renderLegend(
     mlist.scrollTop = 0;
   };
 
-  return { showMembers, showClusters };
+  const setSizes = (sizes: number[]) => {
+    order.forEach((ci, k) => {
+      const meta = rows[k].querySelector<HTMLElement>(".meta")!;
+      const n = sizes[ci] ?? clusters[ci].size;
+      meta.textContent = meta.dataset.leader ? `${n} · e.g. ${meta.dataset.leader}` : `${n}`;
+    });
+  };
+
+  return { showMembers, showClusters, setSizes };
 }

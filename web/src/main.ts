@@ -11,7 +11,7 @@ import { renderDetail } from "./ui/detail";
 import { renderFooter } from "./ui/footer";
 import { renderLegend, type Legend } from "./ui/legend";
 import { mountSearchBox } from "./ui/search-box";
-import { loadSettings, mountToggles, type Settings } from "./ui/toggles";
+import { loadSettings, mountToggles, saveSettings, type Settings } from "./ui/toggles";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -25,7 +25,11 @@ export interface App {
   cluster: number | null;
   settings: Settings;
   legend: Legend | null;
+  toggles: { sync(s: Settings): void } | null;
 }
+
+/** Is creator i drawn, listed and searchable right now? */
+export const isVisible = (app: App, i: number) => app.settings.showRemoved || !app.g.removed.has(i);
 
 function showTooltip(g: Galaxy, i: number | null, x: number, y: number) {
   const tip = $("tooltip");
@@ -89,7 +93,31 @@ function showDetail(app: App, i: number | null) {
   );
 }
 
+/** Apply a new "Removed creators" state: the map, the cluster list, and a selection that just became hidden. */
+export function setShowRemoved(app: App, show: boolean) {
+  app.settings = { ...app.settings, showRemoved: show };
+  app.map.setRemoved(show);
+  refreshLegend(app);
+  if (!show && app.selected !== null && !isVisible(app, app.selected)) clearSelection(app);
+  else if (app.cluster !== null) app.legend?.showMembers(app.cluster);
+}
+
+/** Cluster row sizes count only the creators currently visible. */
+function refreshLegend(app: App) {
+  const sizes = app.g.clusters.map(() => 0);
+  app.g.cluster.forEach((k, i) => {
+    if (isVisible(app, i)) sizes[k]++;
+  });
+  app.legend?.setSizes(sizes);
+}
+
 export function selectCreator(app: App, i: number, fly = true) {
+  if (!isVisible(app, i)) {
+    // Picking a hidden creator (search, a link, the chat) turns the toggle on first.
+    saveSettings({ ...app.settings, showRemoved: true });
+    app.toggles?.sync({ ...app.settings, showRemoved: true });
+    setShowRemoved(app, true);
+  }
   app.selected = i;
   app.cluster = null;
   const keep = neighbourIdx(app, i);
@@ -201,14 +229,20 @@ async function start() {
   status.textContent = "";
   renderFooter($("footer"), manifest);
   const settings = loadSettings();
-  const app = { g, manifest, neighbours: null, selected: null, cluster: null, settings, legend: null } as unknown as App;
+  const app = { g, manifest, neighbours: null, selected: null, cluster: null, settings, legend: null, toggles: null } as unknown as App;
   app.loader = createLoader(fetch, BASE, manifest.version);
   app.map = createMap($<HTMLDivElement>("map"), g, {
     onHover: (i, x, y) => showTooltip(g, i, x, y),
     onClick: (i) => (i === null ? clearSelection(app) : selectCreator(app, i, false)),
   });
 
-  mountSearchBox($("search"), g, makeSearch(g.titles, g.aliases), (i) => selectCreator(app, i));
+  const search = makeSearch(g.titles, g.aliases);
+  // Filter before slicing, so hiding removed creators still leaves a full list.
+  const visibleSearch = (q: string, limit = 10) => {
+    const hits = search(q, g.titles.length).filter((h) => isVisible(app, h.row));
+    return hits.slice(0, limit);
+  };
+  mountSearchBox($("search"), g, visibleSearch, (i) => selectCreator(app, i));
   const titleOf = (id: string) => {
     const i = g.index.get(id);
     return i === undefined ? undefined : g.titles[i];
@@ -220,7 +254,7 @@ async function start() {
         byCluster = g.clusters.map(() => []);
         g.cluster.forEach((k, i) => byCluster![k]?.push(i));
       }
-      return byCluster[c] ?? [];
+      return (byCluster[c] ?? []).filter((i) => isVisible(app, i));
     },
     titleAt: (i) => g.titles[i],
     onPickCreator: (i) => selectCreator(app, i),
@@ -228,12 +262,16 @@ async function start() {
   });
 
   const applySettings = (s: Settings) => {
+    const removedChanged = s.showRemoved !== app.settings.showRemoved;
     app.settings = s;
     app.map.setMode(s.mode);
     app.map.setPerformance(s.performance);
+    if (removedChanged) setShowRemoved(app, s.showRemoved);
     if (app.selected !== null) selectCreator(app, app.selected, false);
   };
-  mountToggles($("toggles"), settings, applySettings);
+  app.toggles = mountToggles($("toggles"), settings, applySettings);
+  app.map.setRemoved(settings.showRemoved);
+  refreshLegend(app);
   applySettings(settings);
 
   // Cluster list: open on wide screens, a toggle-able sheet on phones.
@@ -261,4 +299,5 @@ async function start() {
   (window as unknown as { galaxyApp: App }).galaxyApp = app; // handy for debugging in the console
 }
 
-void start();
+// Only boot on the real page (tests import this file for selectCreator and friends).
+if (document.getElementById("map")) void start();
