@@ -1,0 +1,286 @@
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mediawiki.org/xml/export-0.11/ http://www.mediawiki.org/xml/export-0.11.xsd" version="0.11" xml:lang="en">
+  <!-- Test fixture for pipeline/wikidump.py. Pages marked "excerpt" are trimmed excerpts of the
+       Wikitubia dump (https://youtube.fandom.com, youtube_pages_current.xml, 2026-11-24), licensed
+       CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); authors are listed in each
+       page's history on youtube.fandom.com. Pages marked "synthetic" were written for the tests. -->
+  <siteinfo>
+    <sitename>Wikitubia</sitename>
+    <dbname>youtube</dbname>
+    <base>http://youtube.fandom.com/wiki/YouTube_Wiki</base>
+    <generator>MediaWiki 1.43.10</generator>
+    <case>first-letter</case>
+    <namespaces>
+      <namespace key="0" case="first-letter" />
+      <namespace key="2" case="first-letter">User</namespace>
+    </namespaces>
+  </siteinfo>
+  <!-- excerpt: https://youtube.fandom.com/wiki/PaperPlane (CC BY-SA 3.0) -->
+  <page>
+    <title>PaperPlane</title>
+    <ns>0</ns>
+    <id>557475</id>
+    <revision>
+      <id>2144337</id>
+      <parentid>2059500</parentid>
+      <timestamp>2026-07-17T20:52:57Z</timestamp>
+      <contributor>
+        <username>BlitzOBot</username>
+        <id>57401383</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">{{Icons|Animator|Reader|Commentary|Educational|Gaming|Film|Meme|Reviewer|Reactor|Vlogger|British|2010|LGBT|YouTuber}}
+{{YouTuber1
+|title = PaperPlane
+|image = &lt;gallery&gt;
+PaperPlane appearance.png|Appearance
+PaperPlane.jpg|YouTube Icon
+&lt;/gallery&gt;
+|username = UCpxkuCSJw5oF3ZuInb1TkRQ
+|channel = PaperPlane
+|style = Animations&lt;br&gt;Book Narrating&lt;br&gt;Commentary
+|join date = August 13, 2010
+|withdrawal =
+|Twitter = PaperPlaneTF
+|other media = [https://discord.com/invite/khNPnUC Discord]&lt;br&gt;[https://www.patreon.com/PaperPlaneTF Patreon]
+|vids = 102+ (22+ unlisted)&lt;ref&gt;https://www.youtube.com/watch?v=Z9FPyF4SIzM&lt;/ref&gt;
+|update = Unscheduled
+|status = Semi-active
+|nationality = British&lt;ref name="U.K"&gt;https://www.youtube.com/channel/UCpxkuCSJw5oF3ZuInb1TkRQ/about&lt;/ref&gt;
+|location = United Kingdom
+|pronouns = he/him
+|channel trailer = {{EmbedVideo|id=QF6dZvFrtrA}}
+|most viewed video = {{EmbedVideo|id=i1Nj1pEz6A0}}
+|first video = {{EmbedVideo|id=mWCF9ZZ7_UU}}
+|wiki =
+}}
+'''PaperPlane''', also known online as '''PaperPlaneTF''',&lt;ref name="channel"&gt;https://www.youtube.com/channel/UCpxkuCSJw5oF3ZuInb1TkRQ&lt;/ref&gt; is a British&lt;ref name="U.K"&gt;&lt;/ref&gt; [[YouTuber]] who uploads animations, book reading, commentary, educational, gaming, film, meme, reviews, reactions, and vlogs videos.&lt;ref name="videos"&gt;https://www.youtube.com/channel/UCpxkuCSJw5oF3ZuInb1TkRQ/videos&lt;/ref&gt; He gained popularity through his videos regarding the {{w|Transformers}} series.&lt;ref name="videos"&gt;&lt;/ref&gt;
+
+==History==
+PaperPlane created his channel on August 13, 2010.&lt;ref name="U.K"&gt;&lt;/ref&gt; On July 18, 2015, he uploaded his first video titled "
+Every Transformers toy review ever".&lt;ref&gt;https://www.youtube.com/watch?v=mWCF9ZZ7_UU&lt;/ref&gt; On 2019, he uploaded their first community post.&lt;ref&gt;{{Cite YouTube|url = https://www.youtube.com/channel/UCpxkuCSJw5oF3ZuInb1TkRQ/community|title = I have a community hub? Since when? |date = 2019}}&lt;/ref&gt;
+
+==Gallery==
+&lt;gallery&gt;
+PaperPlane banner.jpg|Channel banner
+&lt;/gallery&gt;
+
+==References==
+{{Reflist}}
+[[Category:Animation YouTubers]]
+[[Category:British YouTubers]]
+[[Category:Users who joined in 2010]]</text>
+    </revision>
+  </page>
+  <!-- excerpt: https://youtube.fandom.com/wiki/Anything4views (CC BY-SA 3.0) -->
+  <page>
+    <title>Anything4views</title>
+    <ns>0</ns>
+    <id>125281</id>
+    <revision>
+      <id>2173899</id>
+      <parentid>2129587</parentid>
+      <timestamp>2026-11-11T09:22:50Z</timestamp>
+      <contributor>
+        <username>BlitzOBot</username>
+        <id>57401383</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">{{Icons|1|Vlogger|Comedy|Cooking|Meme|Australian|2011|YouTuber}}
+{{NeedsCitations}}
+{{Infobox YouTuber
+|title = anything4views
+|image = &lt;gallery&gt;
+Anything4viewsFace.jpg|Appearance
+Anything4views.jpg|YouTube Icon
+&lt;/gallery&gt;
+|channel id = UC0kYGyq4kzEAoolkOA6JhAA
+|display name = anything4views
+|style = Vlogs (formerly)
+|join date = January 16, 2018
+|Twitter = anything4views
+|vids = 6
+|update = Unscheduled
+|status = Inactive (moved channels)
+|full name = Chad Roberts
+|nationality = Australian
+|channel trailer = [[File:MY GREATEST PARTY EVER (ft. Cherdleys)|thumb|225px]]
+|withdrawal = February 3 2020
+}}
+{{YouTuber
+|title = Cold Ones
+|image = Cold Ones.jpeg
+|username = MrMonkRage
+|display name = Cold Ones
+|style = Podcast &amp; Talk Show
+|join date = March 20, 2011
+|vids = 59+
+|status = Active
+|most viewed video = [[File:PewDiePie - Cold Ones|thumb|225px]]
+}}
+{{Infobox YouTuber
+|title = Cold Ones Clips
+|channel id = UCIDaKj0ziGWj7S7ivxj18uw
+|display name = Cold Ones Clips
+|image = Cold Ones Clips.jpg
+|style = Clips
+|status = Active
+}}
+{{Infobox YouTuber
+|title = pokemon4views
+|channel id = UC45vKSHH3PEhzTLiq9GpL2A
+|display name = pokemon4views
+|image = Pokemon4viewsicon.jpg
+|style = Reviews
+|status = Active
+|withdrawal = September 1, 2021
+}}
+'''Chad Roberts''' (born: {{Birthdate|1996|3|6}}), better known online as '''anything4views''', (formerly known as '''MonkRage''') is an Australian [[YouTuber]] and streamer. He is known for his collaborations with his friends [[maxmoefoe]], [[iDubbbzTV]], [[TVFilthyFrank]] and [[HowToBasic]]. He is the co-host of '''Cold Ones''' with [[maxmoefoe]].
+
+==History==
+The most popular video to feature Chad that was filmed at this time was [https://www.youtube.com/watch?v=pCYLFSZ4qzQ DUMBASS GETS PEWDIEPIE TATTOO], which was uploaded on Filthy Frank's channel.
+
+===Notable Appearances on Other Channels ===
+====TVFilthyFrank:====
+*''DUMBASS GETS PEWDIEPIE TATTOO'': Gets Pewdiepie's logo tattooed on his buttocks.
+
+===Podcasts===
+Chad currently co-hosts "Cold Ones" podcast with [[Maxmoefoe]] and he was formerly a member of the "Baited!" podcast with [[DramaAlert|Keemstar]] and [[Colossal is Crazy]].
+
+==References==
+{{Reflist}}
+
+{{lc}}
+
+[[Category:Vlogging YouTubers]]
+[[Category:Australian YouTubers]]
+[[Category:Users who joined in 2011]]</text>
+    </revision>
+  </page>
+  <!-- excerpt: https://youtube.fandom.com/wiki/PinkPunkPro (CC BY-SA 3.0); a creator page with no infobox -->
+  <page>
+    <title>PinkPunkPro</title>
+    <ns>0</ns>
+    <id>424934</id>
+    <revision>
+      <id>1878496</id>
+      <parentid>1749263</parentid>
+      <timestamp>2024-07-22T17:50:56Z</timestamp>
+      <contributor>
+        <username>Nerdfightergirl</username>
+        <id>5278765</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">{{NeedsCitations}}
+PinkPunkPro is a [[VTuber]] agency based in Japan targeted at adult individuals. Like [[バーチャルメイド喫茶『ますかれーど』|Masquerade]], the agency is owned by October Inc.
+
+==VTubers==
+===First Generation===
+&lt;gallery&gt;
+天翔院ひいなちゃんねる【PinkPunkPro】.jpg|[[天翔院ひいなちゃんねる【PinkPunkPro】|Hiina Tenshouin]]
+&lt;/gallery&gt;
+
+==External links==
+*[http://pink-punk-pro.com/ Website]
+[[Category:Japanese YouTubers]]
+[[Category:YouTubers]]</text>
+    </revision>
+  </page>
+  <!-- excerpt: https://youtube.fandom.com/wiki/MATTHEWGU4 (CC BY-SA 3.0); a redirect -->
+  <page>
+    <title>MATTHEWGU4</title>
+    <ns>0</ns>
+    <id>4351</id>
+    <redirect title="Matthewgu4" />
+    <revision>
+      <id>7149</id>
+      <parentid>6900</parentid>
+      <timestamp>2008-07-29T17:31:45Z</timestamp>
+      <contributor>
+        <username>Yowuza</username>
+        <id>241766</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">#REDIRECT [[Matthewgu4]]</text>
+    </revision>
+  </page>
+  <!-- excerpt: https://youtube.fandom.com/wiki/User:Jimbo_Wales (CC BY-SA 3.0); namespace 2 -->
+  <page>
+    <title>User:Jimbo Wales</title>
+    <ns>2</ns>
+    <id>1681</id>
+    <revision>
+      <id>2418</id>
+      <timestamp>2006-11-17T14:54:02Z</timestamp>
+      <contributor>
+        <username>Default</username>
+        <id>49312</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">Hi, I am Jimbo, the founder, along with Angela, of Wikia, and the founder of Wikipedia.
+
+
+Leave me a message on [[User_talk:Jimbo Wales]] my user talk page.</text>
+    </revision>
+  </page>
+  <!-- excerpt: https://youtube.fandom.com/wiki/Rocky_(disambiguation) (CC BY-SA 3.0); no category -->
+  <page>
+    <title>Rocky (disambiguation)</title>
+    <ns>0</ns>
+    <id>543004</id>
+    <revision>
+      <id>2068747</id>
+      <parentid>2052059</parentid>
+      <timestamp>2025-10-27T12:53:00Z</timestamp>
+      <contributor>
+        <username>SahrawiArab</username>
+        <id>54957940</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">'''Rocky''' may refer to:
+
+*[[Rocky Rakoon]]
+*[[Rocky Kanaka]]
+
+{{Disambiguation}}</text>
+    </revision>
+  </page>
+  <!-- synthetic: odd markup (empty gallery, unclosed template, table, comment, File link) -->
+  <page>
+    <title>Odd Markup Test</title>
+    <ns>0</ns>
+    <id>900001</id>
+    <revision>
+      <id>900002</id>
+      <timestamp>2026-12-27T00:00:00Z</timestamp>
+      <contributor>
+        <username>Test</username>
+        <id>1</id>
+      </contributor>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text xml:space="preserve">{{YouTuber2
+|title = {{PAGENAME}}
+|image = &lt;gallery&gt;
+&lt;/gallery&gt;
+|username =
+|status =
+}}
+&lt;!-- a hidden comment --&gt;
+[[File:Odd.png|thumb|An odd picture]]
+'''Odd Markup Test''' is a page whose {{Cite web|url=https://example.com|title=reference never closes.
+{| class="wikitable"
+! Year !! Views
+|-
+| 2020 || 100
+|}
+Text after the table, with &lt;gallery&gt;&lt;/gallery&gt; an empty gallery and a [[Category:Fake|link]].
+[[Category:Test YouTubers]]</text>
+    </revision>
+  </page>
+</mediawiki>
