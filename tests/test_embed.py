@@ -134,7 +134,7 @@ def test_vector_is_normalised_mean_of_chunks(tmp_path):
     X, _, meta = load_embeddings(tmp_path)
     expect = FakeEncoder().encode(enc.seen).mean(axis=0)
     np.testing.assert_allclose(X[0], expect / np.linalg.norm(expect), atol=1e-6)
-    assert meta["max_chunks"] == 8 and meta["text_prep"] == "v2-clean-chunks"
+    assert meta["max_chunks"] == 8 and meta["text_prep"] == "v3-dump-channels"
 
 
 def test_max_chunks_one_is_fix1_only(tmp_path):

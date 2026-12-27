@@ -16,7 +16,7 @@ DEFAULT_MAX_CHARS = 2000  # ~400-500 tokens; bge-small truncates at 512 tokens a
 DEFAULT_MAX_CHUNKS = 1  # issue #5: averaging whole pages lost topics (docs/NOTES.md 2026-11-23); 8 = whole page
 PROTECT_DF = 0.05  # words in >= 5% of bios are topics (Minecraft, Roblox, American), never names
 LEAD_WINDOW = 400  # the "Name (born …), better known as X," lead ends at the first verb in here
-TEXT_PREP = "v2-clean-chunks"
+TEXT_PREP = "v3-dump-channels"
 
 _WORD = re.compile(r"[^\W_]+")
 _LEAD_VERB = re.compile(r"\b(?:is|was|are|were)\b")
@@ -49,8 +49,11 @@ def clean_text(rec: dict, protected: frozenset[str]) -> str:
     lead, body = (text[: m.start()], text[m.start() :]) if m else ("", text)
     terms = {w for w in _WORD.findall(lead) if any(c.isupper() for c in w)}
     terms |= set(_WORD.findall(title))
+    channel_names = [n.strip() for c in rec.get("channels") or [] if (n := c.get("name"))]
+    for n in channel_names:
+        terms |= set(_WORD.findall(n))
     terms = {t for t in terms if len(t) >= 3 and t not in _MONTHS and t not in protected}
-    patterns = [p for p in (title.strip(), *sorted(terms, key=len, reverse=True)) if p]
+    patterns = [p for p in (title.strip(), *channel_names, *sorted(terms, key=len, reverse=True)) if p]
     if patterns:
         names = re.compile("|".join(r"(?<!\w)" + re.escape(p) + r"(?!\w)" for p in patterns), re.IGNORECASE)
         body = names.sub(" ", body)
