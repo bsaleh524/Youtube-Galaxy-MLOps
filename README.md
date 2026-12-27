@@ -190,6 +190,10 @@ The first run can reuse the 20,807-creator dataset already scraped in the siblin
 
 How creators are embedded and how each version scored: [docs/EMBEDDINGS.md](docs/EMBEDDINGS.md). Naming clusters (one-shot with a chat assistant, or by hand): [docs/NAMING_CLUSTERS.md](docs/NAMING_CLUSTERS.md).
 
+## Weekly refresh
+
+The Airflow DAG `galaxy_refresh` (`dags/galaxy_refresh.py`) runs every Sunday at 06:00 local time while `make airflow` is running (the machine must be awake). Tasks: `fetch_dump` > `import_dump` > `pipeline` > `record_changes` > `publish`. `publish` runs `make publish` if the pipeline built a new version, or `make publish-changes` (only the Data changes list) if nothing changed. A failing quality gate stops the run before anything is recorded or published. Test it with `make test-dag`.
+
 ## Rerunning things
 
 Common jobs after the first setup. Every recipe ends the same way:
@@ -218,7 +222,7 @@ make import-names FILE=data/naming/names_reply.txt         # merge into data/clu
 
 **The chat Worker follows the site.** Once `WORKER_URL` is in `.env`, every `make publish` redeploys the Worker with the same build first and checks it. If you roll the site back, also run `uv run python -m pipeline.publish worker --version <VERSION>` (docs/DEPLOY.md).
 
-**Weekly data refresh.** `make pipeline` re-embeds only changed creators, places them in the existing clusters (keys and names don't change), and builds. If nothing changed, it skips; use `FORCE=1` to rebuild anyway. Then preview and publish.
+**Weekly data refresh.** `make refresh` runs `fetch-dump`, `import-dump`, `pipeline` and `record-changes` in order: it checks Wikitubia for a new dump, imports it, re-embeds only changed creators, places them in the existing clusters (keys and names don't change), builds, scores and gates, then records this week's Data changes entry. If nothing changed, the pipeline skips; use `FORCE=1` with `make pipeline` to rebuild anyway. Then preview and publish.
 
 **Re-cluster** (after a big data change or new embedding rules):
 

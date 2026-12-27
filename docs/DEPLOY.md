@@ -71,6 +71,19 @@ make publish           # uploads, then checks https://spookypharaoh.com/galaxy/m
 - the map's footer date is the build date;
 - headers: `curl -sI https://spookypharaoh.com/galaxy/manifest.json` should show `cache-control: no-cache`.
 
+## First import from the Wikitubia dump
+
+The first publish after `make import-dump` replaces the old seed data (issue #4). The gate may fail on recall drift (issue #15), so the owner decided this one publishes without it:
+
+```bash
+make refresh                                  # or: make pipeline, then make record-changes
+make web-build && make preview                # check it locally first
+uv run python -m pipeline.publish all --no-gate
+make champion VERSION=<new version>           # a --no-gate publish never becomes champion on its own
+```
+
+Later weeks use the normal flow above (or the Sunday DAG).
+
 ## Rolling back
 
 ```bash
