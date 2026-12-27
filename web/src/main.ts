@@ -2,11 +2,12 @@ import "./style.css";
 import type { Focus } from "./colour";
 import { askChat, chatUrl } from "./chat";
 import { BASE } from "./config";
-import { createLoader, DataError, loadGalaxy, loadManifest, type Galaxy, type Loader, type Manifest } from "./data";
+import { createLoader, DataError, loadChanges, loadGalaxy, loadManifest, type Galaxy, type Loader, type Manifest } from "./data";
 import { formatHash, parseHash, type HashState } from "./hash";
 import { createMap, type GalaxyMap } from "./map";
 import { makeSearch } from "./search";
 import { mountChatPanel } from "./ui/chat-panel";
+import { renderChanges } from "./ui/changes";
 import { renderDetail } from "./ui/detail";
 import { renderFooter } from "./ui/footer";
 import { renderLegend, type Legend } from "./ui/legend";
@@ -213,6 +214,28 @@ function mountChat(app: App) {
   $("toggles").prepend(btn);
 }
 
+/** The "Data changes" panel and its footer button; absent (and harmless) when changes.json is missing or invalid. */
+async function mountChanges(app: App) {
+  const entries = await loadChanges(fetch, BASE);
+  if (!entries) return;
+  const slot = $("changes-slot");
+  const close = () => {
+    slot.hidden = true;
+  };
+  const pick = (id: string) => {
+    const i = app.g.index.get(id);
+    if (i === undefined) return;
+    selectCreator(app, i);
+    if (isPhone()) close(); // the creator card needs the bottom of the screen
+  };
+  const open = () => {
+    if (!slot.hidden) return close();
+    renderChanges(slot, entries, pick, close);
+    slot.hidden = false;
+  };
+  renderFooter($("footer"), app.manifest, open);
+}
+
 async function start() {
   const status = $("status");
   let g: Galaxy;
@@ -289,6 +312,7 @@ async function start() {
   legendBtn.addEventListener("click", () => setLegend(legend.classList.contains("closed")));
   $("toggles").prepend(legendBtn);
   mountChat(app);
+  void mountChanges(app);
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) clearSelection(app);

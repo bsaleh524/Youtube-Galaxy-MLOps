@@ -1,6 +1,7 @@
 """Lay out the site for Hostinger and write it to a remote (or to a local mirror).
 
     uv run python -m pipeline.publish galaxy|home|all [--to-dir DIR] [--data-only] [--version V] [--dry-run] [--no-gate]
+    uv run python -m pipeline.publish changes [--to-dir DIR] [--dry-run]     (galaxy/changes.json only, ungated)
     uv run python -m pipeline.publish worker [--version V] [--dry-run] [--stage-only] [--no-gate]
 
 Quality gate (Plan 5): publishing a build anywhere live (galaxy, all, worker) needs a passing
@@ -41,7 +42,8 @@ from typing import Literal, Protocol
 DIST_DIR = Path("web/dist")
 HOME_DIR = Path("web/home")
 ARTIFACTS_SUBDIR = Path("artifacts/galaxy")
-ALWAYS_GALAXY = frozenset({"manifest.json", "index.html", ".htaccess"})
+ALWAYS_GALAXY = frozenset({"manifest.json", "index.html", ".htaccess", "changes.json"})
+CHANGES_FILE = "changes.json"  # under data/; published as galaxy/changes.json
 ALWAYS_HOME = frozenset({"index.html"})
 WORKER_DIR = Path("worker")
 WORKER_ASSETS = WORKER_DIR / "assets"
@@ -66,7 +68,7 @@ def _files_under(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file())
 
 
-def galaxy_files(build_dir: Path, dist_dir: Path | None) -> list[tuple[str, Path]]:
+def galaxy_files(build_dir: Path, dist_dir: Path | None, changes: Path | None = None) -> list[tuple[str, Path]]:
     """(path relative to the galaxy dir, local file), in upload order; manifest.json last."""
     build_dir = Path(build_dir)
     version = _version(build_dir)
@@ -86,6 +88,8 @@ def galaxy_files(build_dir: Path, dist_dir: Path | None) -> list[tuple[str, Path
             else:
                 out.append((rel, p))
         out.extend(sorted(last))  # ".htaccess" sorts before "index.html"
+    if changes is not None:
+        out.append(("changes.json", changes))
     out.append(("manifest.json", build_dir / "manifest.json"))
     return out
 
@@ -525,11 +529,26 @@ def _verify_live(a, settings, version: str, log) -> int:
     return 1
 
 
+def _publish_changes(a, settings, changes_file: Path, log) -> int:
+    """Upload galaxy/changes.json alone. Ungated: it is history, not a new build."""
+    if not changes_file.is_file():
+        log(f"ERROR: {changes_file} does not exist; run `make record-changes` first")
+        return 1
+    ctx, _, galaxy_base = _open(a, settings)
+    with ctx as remote:
+        acts = plan_uploads([("changes.json", changes_file)], remote, galaxy_base, ALWAYS_GALAXY)
+        if a.dry_run:
+            print(format_actions(acts))
+            return 0
+        execute(acts, remote, log=log)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     from pipeline.config import load_settings
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("target", choices=["galaxy", "home", "all", "rollback", "worker"])
+    ap.add_argument("target", choices=["galaxy", "home", "all", "rollback", "worker", "changes"])
     ap.add_argument("version_arg", nargs="?", metavar="VERSION", help="for rollback: the version to switch to")
     ap.add_argument("--to-dir", type=Path, help="write to this local folder instead of Hostinger")
     ap.add_argument("--data-only", action="store_true", help="galaxy data + manifest only (no web/dist)")
@@ -546,6 +565,10 @@ def main(argv: list[str] | None = None) -> int:
         if not a.version_arg:
             ap.error("rollback needs a VERSION")
         return _rollback(a, settings, artifacts, log)
+
+    changes_file = settings.data_dir / CHANGES_FILE
+    if a.target == "changes":
+        return _publish_changes(a, settings, changes_file, log)
 
     build_dir = artifacts / a.version if a.version else newest_build(artifacts)
     if not (build_dir / "manifest.json").exists():
@@ -588,7 +611,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
         # Galaxy first, home page last: the home page links to /galaxy/, so it only goes up once the map is live.
         previous = live_version(remote, galaxy_base) if with_galaxy else None
-        galaxy_acts = plan_uploads(galaxy_files(build_dir, dist), remote, galaxy_base, ALWAYS_GALAXY) if with_galaxy else []
+        galaxy_acts = plan_uploads(galaxy_files(build_dir, dist, changes_file if changes_file.is_file() else None), remote, galaxy_base, ALWAYS_GALAXY) if with_galaxy else []
         home_list = home_files(HOME_DIR) if a.target in ("home", "all") else []
         # Home files aren't versioned, so a same-size edit must still be uploaded: always send them all.
         home_acts = plan_uploads(home_list, remote, home_base, {rel for rel, _ in home_list})

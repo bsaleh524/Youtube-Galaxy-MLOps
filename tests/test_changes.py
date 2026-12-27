@@ -1,0 +1,104 @@
+import json
+from pathlib import Path
+
+from pipeline import changes
+from pipeline.changes import entry, record
+
+REPORT = {
+    "dump": "20261124-cc194de3",
+    "dump_date": "2026-11-24",
+    "changes": {
+        "added": ["fandom_1"],
+        "returned": ["fandom_2"],
+        "deleted": ["fandom_3"],
+        "updated": ["fandom_4", "fandom_5"],
+        "dropped_no_channels": ["fandom_6"],
+    },
+}
+TITLES = {"fandom_1": "Alpha", "fandom_2": "Beta", "fandom_3": "Gamma"}
+
+
+def test_entry_from_report():
+    e = entry("2026-11-29", "20261124-cc194de3", {**REPORT, "first_import": True}, TITLES)
+    assert e == {
+        "date": "2026-11-29",
+        "dump": "20261124-cc194de3",
+        "first_import": True,
+        "added": [{"id": "fandom_1", "title": "Alpha"}, {"id": "fandom_2", "title": "Beta"}],  # returned counts as added
+        "deleted": [{"id": "fandom_3", "title": "Gamma"}],
+        "updated": 2,
+    }
+
+
+def test_no_report_is_no_change_entry():
+    assert entry("2026-12-06", None, None, {}) == {
+        "date": "2026-12-06", "dump": None, "first_import": False, "added": [], "deleted": [], "updated": 0,
+    }
+
+
+def test_same_day_rerun_replaces_entry(tmp_path):
+    p = tmp_path / "changes.json"
+    record(p, entry("2026-11-22", None, None, {}))
+    record(p, entry("2026-11-29", None, None, {}))
+    out = record(p, entry("2026-11-29", "20261124-cc194de3", REPORT, TITLES))
+    assert [e["date"] for e in out] == ["2026-11-29", "2026-11-22"]  # newest first, one per date
+    assert out[0]["dump"] == "20261124-cc194de3"
+    assert json.loads(p.read_text(encoding="utf-8")) == out
+
+
+def test_record_keeps_newest_twelve(tmp_path):
+    p = tmp_path / "changes.json"
+    for d in range(1, 16):
+        out = record(p, entry(f"2026-12-{d:02d}", None, None, {}))
+    assert len(out) == 12 and out[0]["date"] == "2026-12-15"
+
+
+def _write(p: Path, obj) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(obj), encoding="utf-8")
+
+
+def _data(tmp_path, dump="20261124-cc194de3"):
+    d = tmp_path
+    for name, src, sha in [("s1", "seed", "aaa"), ("s2", f"dump:{dump}", "bbb")]:
+        _write(d / "raw" / "snapshots" / name / "manifest.json", {"source": src, "sha256": sha})
+    recs = [{"id": f"fandom_{i}", "title": t} for i, t in [(1, "Alpha"), (2, "Beta"), (3, "Gamma")]]
+    _write(d / "raw" / "snapshots" / "s2" / "creators.json", recs)
+    _write(d / "runs" / f"import-{dump}" / "report.json",
+           {**REPORT, "dump": dump, "snapshot": "s2", "previous_snapshot_sha256": "aaa"})
+    # a renamed old directory must never be picked up
+    _write(d / "runs" / f"import-{dump}.old-rule" / "report.json",
+           {**REPORT, "dump": dump, "snapshot": "s2", "previous_snapshot_sha256": "aaa"})
+    return d
+
+
+def test_main_records_newest_import_with_titles_and_first_import(tmp_path):
+    d = _data(tmp_path)
+    assert changes.main(["--date", "2026-11-29", "--data-dir", str(d)]) == 0
+    out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
+    assert out[0]["first_import"] is True and out[0]["dump"] == "20261124-cc194de3"
+    assert out[0]["deleted"] == [{"id": "fandom_3", "title": "Gamma"}]
+
+
+def test_already_recorded_dump_is_not_reused(tmp_path):
+    d = _data(tmp_path)
+    changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
+    changes.main(["--date", "2026-12-06", "--data-dir", str(d)])
+    out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
+    assert [e["date"] for e in out] == ["2026-12-06", "2026-11-29"]
+    assert out[0]["dump"] is None and out[0]["added"] == [] and out[0]["updated"] == 0
+
+
+def test_same_day_main_rerun_keeps_the_real_entry(tmp_path):
+    d = _data(tmp_path)
+    changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
+    changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
+    out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
+    assert len(out) == 1 and out[0]["dump"] == "20261124-cc194de3"
+
+
+def test_report_whose_dump_mismatches_its_directory_is_ignored(tmp_path):
+    d = _data(tmp_path)
+    _write(d / "runs" / "import-20261201-ffffffff" / "report.json", {**REPORT, "dump": "other"})
+    changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
+    assert json.loads((d / "changes.json").read_text(encoding="utf-8"))[0]["dump"] == "20261124-cc194de3"

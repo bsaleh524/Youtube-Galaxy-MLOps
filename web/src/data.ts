@@ -18,6 +18,15 @@ export interface Manifest {
   chat?: { url: string }; // set when the chat Worker is deployed (WORKER_URL at build time)
 }
 
+export interface ChangeEntry {
+  date: string; // YYYY-MM-DD, the Sunday the map was refreshed
+  dump: string | null;
+  first_import: boolean;
+  added: { id: string; title: string }[];
+  deleted: { id: string; title: string }[];
+  updated: number;
+}
+
 export interface ClusterInfo {
   key: string;
   name: string;
@@ -172,4 +181,14 @@ export function createLoader(fetchFn: typeof fetch, base: string, version: strin
     neighbors: () => once(p.neighbors),
     details: (key) => once(p.details(key)),
   };
+}
+
+/** The weekly "Data changes" history. It is optional: a missing or invalid file gives null, never an error. */
+export async function loadChanges(fetchFn: typeof fetch, base: string): Promise<ChangeEntry[] | null> {
+  try {
+    const data = await getJson<unknown>(fetchFn, `${base}changes.json`, { cache: "no-store" });
+    return Array.isArray(data) ? (data as ChangeEntry[]) : null;
+  } catch {
+    return null;
+  }
 }

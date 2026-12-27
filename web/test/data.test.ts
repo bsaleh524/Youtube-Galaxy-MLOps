@@ -99,3 +99,17 @@ describe("createLoader", () => {
     await expect(createLoader(fn, "/g/", "v1").neighbors()).rejects.toThrow(DataError);
   });
 });
+
+describe("loadChanges", () => {
+  it("returns the entries", async () => {
+    const { loadChanges } = await import("../src/data");
+    const { fn } = fakeFetch({ "/galaxy/changes.json": [{ date: "2026-11-29" }] });
+    expect(await loadChanges(fn, "/galaxy/")).toEqual([{ date: "2026-11-29" }]);
+  });
+  it("is null on a 404, a network error or a non-array", async () => {
+    const { loadChanges } = await import("../src/data");
+    expect(await loadChanges(fakeFetch({}).fn, "/galaxy/")).toBeNull();
+    expect(await loadChanges(fakeFetch({ "/galaxy/changes.json": new Error("x") }).fn, "/galaxy/")).toBeNull();
+    expect(await loadChanges(fakeFetch({ "/galaxy/changes.json": { a: 1 } }).fn, "/galaxy/")).toBeNull();
+  });
+});

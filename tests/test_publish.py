@@ -608,3 +608,25 @@ def test_worker_deploy_is_gated(tmp_path, build_dir, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(publish, "_publish_worker", lambda *a: pytest.fail("deployed without a gate"))
     assert publish.main(["worker"]) == 1
+
+
+def test_publish_changes_uploads_only_changes_json(tmp_path, build_dir, dist_dir, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(publish, "ARTIFACTS_SUBDIR", Path("artifacts/galaxy"))
+    _write(tmp_path / "changes.json", "[]")
+    out = tmp_path / "stage"
+    assert publish.main(["changes", "--to-dir", str(out)]) == 0
+    assert [p.name for p in out.rglob("*") if p.is_file()] == ["changes.json"]
+
+
+def test_publish_changes_needs_the_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert publish.main(["changes", "--to-dir", str(tmp_path / "stage")]) == 1
+    assert "make record-changes" in capsys.readouterr().err
+
+
+def test_galaxy_includes_changes_json_before_manifest(tmp_path, build_dir):
+    ch = _write(tmp_path / "changes.json", "[]")
+    paths = [p for p, _ in galaxy_files(build_dir, None, changes=ch)]
+    assert paths[-2:] == ["changes.json", "manifest.json"]
+    assert "changes.json" not in [p for p, _ in galaxy_files(build_dir, None)]
