@@ -4,7 +4,7 @@
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -16,6 +16,9 @@ help:        ## list pipeline targets
 
 fetch-dump:  ## check for a new Wikitubia dump; download it if new (data/dumps/)
 	$(PY) pipeline.dump_fetch
+
+import-dump: ## turn the newest dump into a new raw snapshot (keeps deleted creators, marked)
+	$(PY) pipeline.import_dump
 
 seed:        ## snapshot the seed dataset + seed cluster names
 	$(PY) pipeline.seed

@@ -59,6 +59,14 @@ rm -rf .superpowers/sdd/2026-11-24-plan-4-chat-search
 rm -rf .superpowers/sdd/2026-11-24-plan-5-eval-gate
 ```
 
+### Extracted dump XML (added 2026-12-27)
+
+`data/dumps/x/20261124-cc194de3/`: `make import-dump` unpacks the newest dump here and reuses it on re-runs. The `.7z` next to it is the kept copy, so this can go any time (the next import re-extracts it). About 436 MB.
+
+```bash
+rm -rf data/dumps/x/20261124-cc194de3
+```
+
 ## Done
 
 _(nothing yet)_
