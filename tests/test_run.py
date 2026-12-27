@@ -67,3 +67,23 @@ def test_run_steps_include_evaluate_and_gate():
     from pipeline.run import STEP_NAMES
 
     assert STEP_NAMES == ["embed", "cluster", "build", "evaluate", "gate"]
+
+
+def test_main_steps_are_one_subprocess_each():
+    import sys
+    from types import SimpleNamespace
+
+    from pipeline.run import STEP_NAMES, subprocess_steps
+
+    seen = []
+
+    def fake_runner(cmd):
+        seen.append(cmd)
+        return SimpleNamespace(returncode=len(seen) - 1)  # 0 for the first step, then 1, 2...
+
+    steps = subprocess_steps(fake_runner)
+    assert [n for n, _ in steps] == STEP_NAMES
+    codes = [fn([]) for _, fn in steps]
+    assert seen == [[sys.executable, "-m", f"pipeline.{m}"] for m in
+                    ("embed", "cluster", "build_artifacts", "evaluate", "gate")]
+    assert codes == [0, 1, 2, 3, 4]  # exit codes propagate

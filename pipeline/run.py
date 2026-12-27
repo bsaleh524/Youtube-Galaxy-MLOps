@@ -1,4 +1,5 @@
 """Run the local pipeline once: embed → cluster (assign) → build → evaluate → gate. Never publishes.
+Each step runs in its own process (torch and numba segfault when they share one).
 
     uv run python -m pipeline.run [--force]
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -48,6 +50,23 @@ def latest_build_inputs(artifacts: Path) -> dict | None:
 
 Step = tuple[str, Callable[[list[str]], int]]
 STEP_NAMES = ["embed", "cluster", "build", "evaluate", "gate"]
+STEP_MODULES = ["embed", "cluster", "build_artifacts", "evaluate", "gate"]
+
+
+def subprocess_steps(runner=subprocess.run) -> list[Step]:
+    """One step per module, each in its own Python process.
+
+    Torch (embed) and numba/umap (cluster) crash with a segfault when they share a process,
+    so no step may run in the same process as another. `runner` is injectable for tests.
+    """
+
+    def make(module: str) -> Callable[[list[str]], int]:
+        def step(argv: list[str]) -> int:
+            return runner([sys.executable, "-m", f"pipeline.{module}", *argv]).returncode
+
+        return step
+
+    return list(zip(STEP_NAMES, (make(m) for m in STEP_MODULES), strict=True))
 
 
 def run(data_dir: Path, steps: list[Step], force: bool = False, log=print) -> dict:
@@ -70,15 +89,13 @@ def run(data_dir: Path, steps: list[Step], force: bool = False, log=print) -> di
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pipeline import build_artifacts, cluster, embed, evaluate, gate
     from pipeline.config import load_settings
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="run even if nothing changed")
     a = ap.parse_args(argv)
     settings = load_settings()
-    fns = [embed.main, cluster.main, build_artifacts.main, evaluate.main, gate.main]
-    steps = list(zip(STEP_NAMES, fns, strict=True))  # a failing gate stops the run with exit 1
+    steps = subprocess_steps()  # a failing gate stops the run with exit 1
     log = lambda s: print(s, file=sys.stderr)
     summary = run(settings.data_dir, steps, force=a.force, log=log)
     print(json.dumps(summary))
