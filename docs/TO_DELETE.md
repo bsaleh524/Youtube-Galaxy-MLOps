@@ -67,6 +67,14 @@ rm -rf .superpowers/sdd/2026-11-24-plan-5-eval-gate
 rm -rf data/dumps/x/20261124-cc194de3
 ```
 
+### Old-rule dump import (added 2026-12-27)
+
+`data/raw/snapshots/20261227-062125/` (54 MB): the first dump import under the old rule (pages with no channels were kept). Superseded by `20261227-212004`. `data/runs/import-20261124-cc194de3.old-rule/`: that import's report (<0.1 MB).
+
+```bash
+rm -rf data/raw/snapshots/20261227-062125 data/runs/import-20261124-cc194de3.old-rule
+```
+
 ## Done
 
 _(nothing yet)_
