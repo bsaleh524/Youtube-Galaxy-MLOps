@@ -75,6 +75,27 @@ rm -rf data/dumps/x/20261124-cc194de3
 rm -rf data/raw/snapshots/20261227-062125 data/runs/import-20261124-cc194de3.old-rule
 ```
 
+### Plan 6 leftovers (added 2026-12-27)
+
+- `data/embeddings.reembedded/` (34 MB): an identical re-embed copy made while verifying the subprocess fix (`diff -rq` against `data/embeddings/` finds no difference).
+- `data/artifacts/galaxy/20261227-215231-44f4af8c/` (48 MB): superseded by `20261227-215900-44f4af8c`, same numbers.
+- `data/raw/snapshots/20261227-212004/` (54 MB): superseded by `20261227-221525`, the same dump re-imported with the bio fixes (BIRTHYEAR once, no leftover `{{…`; 41 descriptions changed). `data/runs/import-20261124-cc194de3.pre-bio-fix/` (<0.5 MB): that import's report.
+
+```bash
+rm -rf data/embeddings.reembedded data/artifacts/galaxy/20261227-215231-44f4af8c \
+  data/raw/snapshots/20261227-212004 data/runs/import-20261124-cc194de3.pre-bio-fix
+```
+
+Keep `20261227-215900-44f4af8c` until a build from `20261227-221525` replaces it.
+
+### Plan 6 ledger (added 2026-12-27)
+
+`.superpowers/sdd/2026-12-27-plan-6-dump-refresh/`: the plan's progress ledger (git-ignored), about 1 MB. Delete it after the PR merges; its rulings go in the PR summary and `docs/NOTES.md`.
+
+```bash
+rm -rf .superpowers/sdd/2026-12-27-plan-6-dump-refresh
+```
+
 ## Done
 
 _(nothing yet)_
