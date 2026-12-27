@@ -46,12 +46,20 @@ def test_channel_names_removed():
 def test_protected_channel_word_kept():
     rec = {
         "title": "Someone",
+        "description": "Someone is a creator. He plays Minecraft every day.",
+        "channels": [{"name": "Minecraft"}],
+    }
+    assert "Minecraft" in clean_text(rec, PROTECTED)
+
+
+def test_multiword_protected_channel_name_removed_whole():
+    rec = {
+        "title": "Someone",
         "description": "Someone is a creator. He runs Minecraft Daily and plays Minecraft.",
         "channels": [{"name": "Minecraft Daily"}],
     }
     out = clean_text(rec, PROTECTED)
-    assert "Minecraft Daily" not in out
-    assert "plays Minecraft" in out
+    assert "Minecraft Daily" not in out and "plays Minecraft" in out
 
 
 def test_missing_or_empty_channels_ok():

@@ -41,6 +41,10 @@ def _strip_disambiguation(text: str) -> str:
     return text
 
 
+def _removable(word: str, protected: frozenset[str]) -> bool:
+    return len(word) >= 3 and word not in _MONTHS and word not in protected
+
+
 def clean_text(rec: dict, protected: frozenset[str]) -> str:
     """The bio without its opening name lead and without the creator's own names (see module doc)."""
     title = rec["title"]
@@ -52,8 +56,10 @@ def clean_text(rec: dict, protected: frozenset[str]) -> str:
     channel_names = [n.strip() for c in rec.get("channels") or [] if (n := c.get("name"))]
     for n in channel_names:
         terms |= set(_WORD.findall(n))
-    terms = {t for t in terms if len(t) >= 3 and t not in _MONTHS and t not in protected}
-    patterns = [p for p in (title.strip(), *channel_names, *sorted(terms, key=len, reverse=True)) if p]
+    # a multi-word name is removed whole; a single word only if it would survive the term filter below
+    channel_phrases = [n for n in channel_names if len(_WORD.findall(n)) > 1 or _removable(n, protected)]
+    terms = {t for t in terms if _removable(t, protected)}
+    patterns = [p for p in (title.strip(), *channel_phrases, *sorted(terms, key=len, reverse=True)) if p]
     if patterns:
         names = re.compile("|".join(r"(?<!\w)" + re.escape(p) + r"(?!\w)" for p in patterns), re.IGNORECASE)
         body = names.sub(" ", body)
