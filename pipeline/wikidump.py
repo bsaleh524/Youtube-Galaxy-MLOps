@@ -11,7 +11,9 @@ Rules:
   links render as their label. Like the seed scrape (paragraph text only), list and
   definition lines (starting with *, #, ; or :) are dropped. Date templates (DATE_TEMPLATES)
   render as plain dates, and brackets left empty by dropped templates ("()", "(born: )",
-  "[age: ]") are removed. Whitespace collapses to single spaces.
+  "[age: ]") are removed. BIRTHYEAR already inside "(born: …)" renders its year once. A "{{"
+  the parser left as text (unclosed, or unparseable) is dropped up to its matching "}}" in the
+  same paragraph, else through the end of the paragraph. Whitespace collapses to single spaces.
 - channels(): one entry per infobox (INFOBOX_TEMPLATES, compared case-insensitively with
   "_" == " "), in page order: {name, url, thumbnail, status}.
   name = `display name`, else `title`, else the page title.
@@ -132,6 +134,32 @@ _LIST_TAGS = frozenset({"li", "dt", "dd"})
 _EMPTY_BRACKETS = re.compile(
     r"\s*[(\[]\s*(?:(?:born|birthday|age|aged|died)\s*:?\s*)?[,;:]?\s*[)\]]", re.IGNORECASE
 )
+
+# "(born: {{BIRTHYEAR|1985}})" renders "(born: (born: 1985))": keep the outer word, drop the inner one.
+_DOUBLE_BORN = re.compile(r"\((\s*born)\s*:?\s*\(born: ([^()]*)\)", re.IGNORECASE)
+_PARAGRAPH_END = re.compile(r"\n\s*\n")
+
+
+def _drop_unparsed_templates(text: str) -> str:
+    """Remove "{{…" left as text: to its matching "}}" in the same paragraph, else to the paragraph's end."""
+    out, i = [], 0
+    while (j := text.find("{{", i)) != -1:
+        out.append(text[i:j])
+        end = m.start() if (m := _PARAGRAPH_END.search(text, j)) else len(text)
+        depth, k, close = 0, j, None
+        while k < end:
+            if text.startswith("{{", k):
+                depth, k = depth + 1, k + 2
+            elif text.startswith("}}", k):
+                depth, k = depth - 1, k + 2
+                if depth == 0:
+                    close = k
+                    break
+            else:
+                k += 1
+        i = close if close is not None else end
+    out.append(text[i:])
+    return "".join(out)
 
 
 @dataclass(frozen=True)
@@ -274,7 +302,8 @@ def _clean(s: str) -> str:
 
 
 def description(wikitext: str) -> str:
-    text = _clean(_BEHAVIOR_SWITCH.sub("", _render(mw.parse(wikitext))))
+    text = _clean(_BEHAVIOR_SWITCH.sub("", _drop_unparsed_templates(_render(mw.parse(wikitext)))))
+    text = _DOUBLE_BORN.sub(lambda m: f"({m.group(1).strip()}: {m.group(2)}", text)
     while (cleaned := _EMPTY_BRACKETS.sub("", text)) != text:
         text = cleaned
     return text.strip()

@@ -193,6 +193,35 @@ def test_description_dates_lists_and_leftovers(wikitext, expected):
     assert description(wikitext) == expected
 
 
+@pytest.mark.parametrize(
+    "wikitext, expected",
+    [
+        ("Ibrahim Akman (born: {{BIRTHYEAR|1985}}), owner of Izmo", "Ibrahim Akman (born: 1985), owner of Izmo"),
+        ("Hugo (born {{BIRTHYEAR|1995}}) is a Canadian", "Hugo (born: 1995) is a Canadian"),
+        ("Laura (Born: {{BIRTHYEAR|1990}}), better known", "Laura (Born: 1990), better known"),
+        ("A {{BIRTHYEAR|1988}}, a Dutch", "A (born: 1988), a Dutch"),  # standalone still gets its brackets
+    ],
+)
+def test_birthyear_inside_born_brackets_renders_once(wikitext, expected):
+    assert description(wikitext) == expected
+
+
+@pytest.mark.parametrize(
+    "wikitext, expected",
+    [
+        # unclosed: dropped through the end of its paragraph, the next paragraph stays
+        ("Intro text.<ref>x</ref> Uploaded in 2025.{{Cite web|url=https://e.com|title=T\n\nNext paragraph.",
+         "Intro text. Uploaded in 2025. Next paragraph."),
+        ("Last words {{Cite web|url=https://e.com|title=T", "Last words"),
+        # closed but unparsed (a <nowiki> inside): only the template goes
+        ("Before. {{DISPLAYTITLE:Reels <nowiki>|</nowiki> Ruins}} After.", "Before. After."),
+    ],
+)
+def test_unparsed_templates_never_leak_as_text(wikitext, expected):
+    out = description(wikitext)
+    assert out == expected and "{{" not in out
+
+
 def test_odd_pages_never_raise(pages):
     for p in pages.values():
         r = to_record(p)
