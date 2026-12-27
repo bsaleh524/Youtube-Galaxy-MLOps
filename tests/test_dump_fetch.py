@@ -72,3 +72,12 @@ def test_extract_xml_roundtrip(tmp_path):
         z.write(src, "pages.xml")
     out = extract_xml(arc, tmp_path / "out")
     assert out.suffix == ".xml" and out.read_text() == "<mediawiki>hi</mediawiki>"
+
+
+def test_duplicate_etag_is_remembered(tmp_path):
+    fetch(tmp_path, head=_head(length=3), get=_get(b"abc"), now=NOW)
+    e2, lm2 = '"deadbeef00000000"', "Wed, 25 Nov 2026 06:00:00 GMT"
+    assert fetch(tmp_path, head=_head(e2, 3, lm2), get=_get(b"abc"), now=NOW) is None
+    calls = []
+    assert fetch(tmp_path, head=_head(e2, 3, lm2), get=_get(b"abc", calls), now=NOW) is None
+    assert calls == []

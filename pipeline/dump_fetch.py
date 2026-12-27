@@ -16,7 +16,7 @@ import hashlib
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -35,6 +35,7 @@ class DumpInfo:
     size: int
     sha256: str
     fetched_at: str
+    seen_etags: list[str] = field(default_factory=list)  # ETags whose content was a duplicate
 
 
 def dump_name(last_modified: str, etag: str) -> str:
@@ -85,7 +86,7 @@ def fetch(dumps_dir: Path, head=_head, get=_get, now=_now) -> DumpInfo | None:
     headers = {k.lower(): v for k, v in head(DUMP_URL).items()}
     etag, lm = headers["etag"], headers["last-modified"]
     entries = _read_index(dumps_dir)
-    if entries and entries[-1].etag == etag:
+    if any(etag == e.etag or etag in e.seen_etags for e in entries):
         return None
     dest = dumps_dir / dump_name(lm, etag)
     part = dest.with_name(dest.name + ".part")
@@ -100,8 +101,11 @@ def fetch(dumps_dir: Path, head=_head, get=_get, now=_now) -> DumpInfo | None:
             while chunk := f.read(1 << 20):
                 h.update(chunk)
         sha = h.hexdigest()
-        if any(e.sha256 == sha for e in entries):
+        dup = next((e for e in entries if e.sha256 == sha), None)
+        if dup is not None:
             part.unlink()
+            dup.seen_etags.append(etag)
+            _write_index(dumps_dir, entries)
             return None
         os.replace(part, dest)
     finally:
