@@ -25,7 +25,7 @@ def test_htaccess_cache_rules():
 def _cache_header(text: str, filename: str) -> str | None:
     """The Cache-Control a file gets: mod_headers applies FilesMatch sections in order, the last match wins."""
     header = None
-    for pattern, body in re.findall(r'<FilesMatch "([^"]+)">(.*?)</FilesMatch>', text, re.S):
+    for pattern, body in re.findall(r'<FilesMatch "([^"]+)">(.*?)</FilesMatch>', text, re.DOTALL):
         if re.search(pattern, filename):
             header = re.search(r'Cache-Control "([^"]+)"', body).group(1)
     return header
