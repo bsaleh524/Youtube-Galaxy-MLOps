@@ -2,7 +2,7 @@
 
 An explorable map of ~20,800 YouTube creators, grouped by how similar their wiki descriptions are, plus a chat box that answers questions about them. Hobby project, built to run for **$0/month**, with Airflow and MLflow doing the real MLOps work on a home machine.
 
-> **Status (2026-11-24): map and chat search are live** at spookypharaoh.com/galaxy/ (not announced yet). The chat answers in `search` mode; `ask` mode is not built (issue #8). Plan 5 (eval set, MLflow tracking, quality gate before publish) is built; see [Quality gate](#quality-gate). The repo was originally a Kubernetes/Oracle Cloud stack (see [`archive/`](archive/)). Commands marked *(planned)* don't exist yet.
+> **Status (2026-12-27): a weekly dump refresh (`make refresh`, Airflow DAG `galaxy_refresh`) is built; the first Wikitubia import is built locally and awaits publish. Map and chat search are live** at spookypharaoh.com/galaxy/ (not announced yet). The chat answers in `search` mode; `ask` mode is not built (issue #8). Plan 5 (eval set, MLflow tracking, quality gate before publish) is built; see [Quality gate](#quality-gate). The repo was originally a Kubernetes/Oracle Cloud stack (see [`archive/`](archive/)). Commands marked *(planned)* don't exist yet.
 
 ---
 

@@ -398,3 +398,39 @@ What it shows:
 | ~8,100 (8000/48) | 0.96 | 0.98 |
 
 Not changed: scanning more costs Worker CPU, already over the free limit on cold requests (issue #1).
+
+
+## Plan 6 — Wikitubia dump import, first local refresh (2026-12-27)
+
+**Import** (dump `20261124-cc194de3`, snapshot `20261227-212004`; re-running `make import-dump` prints `unchanged`):
+
+| | Count |
+|---|---|
+| live creators | 16,788 |
+| removed (kept in the data, marked) | 4,907 |
+| added | 897 |
+| topic pages dropped | 9 (plus 6 never added) |
+| sandbox drafts kept as removed | 649 (issue #16) |
+
+Owner decisions:
+- deleted creators are kept and marked;
+- drafts that were never submitted are dropped;
+- topic pages are dropped;
+- multi-channel pages turn their channels into searchable aliases;
+- the first import publishes with `--no-gate`.
+
+**First `make pipeline`** (build `20261227-215231-44f4af8c`, compared with live `20261124-053913-640c47c5`): the gate **passed**, so `--no-gate` is not needed for this build unless the owner still wants it. Assign mode placed 8,062 creators in a different cluster (41.3% drift since the last fit; "re-cluster recommended" warning, not acted on, `make recluster` not run).
+
+| Measure | Baseline (live) | New build | Gate |
+|---|---|---|---|
+| silhouette | 0.0292 | 0.0303 | pass (floor 0.024) |
+| recall@8 | 0.186 | 0.171 | pass (allowed down to 0.136) |
+| MRR | 0.239 | 0.188 | not gated |
+| agreement with brute force | 0.780 | 0.769 | pass (need 0.70) |
+| creators | | 21,695 (includes the 4,907 marked removed) | pass (need 18,726) |
+
+`make record-changes` wrote the first-import entry (`first_import: true`, +897 added, -4,907 removed, 15,891 updated). Recall drift is tracked in issue #15.
+
+**Pipeline bug found:** the first `make pipeline` crashed with exit 139 (segfault) right after the embed step, because torch and the clustering libraries share one process once the embedding model actually loads. Running `make cluster` alone worked, and a second `make pipeline` (embeddings now cached) completed. Not fixed; a weekly run that embeds many creators may hit it again.
+
+Not yet done (Checkpoint 2, owner): `make preview` check, publish, `make champion`, closing issues #4 and #2, posting numbers on #15.
