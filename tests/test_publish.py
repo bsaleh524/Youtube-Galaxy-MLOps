@@ -630,3 +630,24 @@ def test_galaxy_includes_changes_json_before_manifest(tmp_path, build_dir):
     paths = [p for p, _ in galaxy_files(build_dir, None, changes=ch)]
     assert paths[-2:] == ["changes.json", "manifest.json"]
     assert "changes.json" not in [p for p, _ in galaxy_files(build_dir, None)]
+
+
+def test_publish_changes_uploads_newest_twelve_and_leaves_the_data_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    entries = [{"date": f"2026-12-{d:02d}", "dump": None, "first_import": False, "added": [], "deleted": [],
+                "updated": 0} for d in range(15, 0, -1)]
+    src = _write(tmp_path / "changes.json", json.dumps(entries))
+    before = src.read_bytes()
+    out = tmp_path / "stage"
+    assert publish.main(["changes", "--to-dir", str(out)]) == 0
+    sent = json.loads((out / "changes.json").read_text(encoding="utf-8"))
+    assert len(sent) == 12 and sent[0]["date"] == "2026-12-15" and sent[-1]["date"] == "2026-12-04"
+    assert src.read_bytes() == before
+
+
+def test_galaxy_files_stages_only_twelve_changes(tmp_path, build_dir):
+    entries = [{"date": f"2026-12-{d:02d}"} for d in range(15, 0, -1)]
+    ch = _write(tmp_path / "changes.json", json.dumps(entries))
+    local = dict(galaxy_files(build_dir, None, changes=ch))["changes.json"]
+    assert len(json.loads(local.read_text(encoding="utf-8"))) == 12
+    assert len(json.loads(ch.read_text(encoding="utf-8"))) == 15

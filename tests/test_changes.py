@@ -46,11 +46,18 @@ def test_same_day_rerun_replaces_entry(tmp_path):
     assert json.loads(p.read_text(encoding="utf-8")) == out
 
 
-def test_record_keeps_newest_twelve(tmp_path):
+def test_record_keeps_the_full_history(tmp_path):
     p = tmp_path / "changes.json"
     for d in range(1, 16):
         out = record(p, entry(f"2026-12-{d:02d}", None, None, {}))
-    assert len(out) == 12 and out[0]["date"] == "2026-12-15"
+    assert len(out) == 15 and out[0]["date"] == "2026-12-15"
+    assert len(json.loads(p.read_text(encoding="utf-8"))) == 15
+
+
+def test_published_entries_is_the_newest_n():
+    es = [entry(f"2026-12-{d:02d}", None, None, {}) for d in range(15, 0, -1)]
+    out = changes.published_entries(es)
+    assert len(out) == 12 and out[0]["date"] == "2026-12-15" and out[-1]["date"] == "2026-12-04"
 
 
 def _write(p: Path, obj) -> None:
@@ -102,3 +109,14 @@ def test_report_whose_dump_mismatches_its_directory_is_ignored(tmp_path):
     _write(d / "runs" / "import-20261201-ffffffff" / "report.json", {**REPORT, "dump": "other"})
     changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
     assert json.loads((d / "changes.json").read_text(encoding="utf-8"))[0]["dump"] == "20261124-cc194de3"
+
+
+def test_old_dump_is_not_recorded_again_after_many_quiet_weeks(tmp_path):
+    d = _data(tmp_path)
+    changes.main(["--date", "2026-11-29", "--data-dir", str(d)])
+    for w in range(1, 15):
+        changes.main(["--date", f"2026-12-{w:02d}", "--data-dir", str(d)])
+    changes.main(["--date", "2027-01-01", "--data-dir", str(d)])
+    out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
+    assert out[0]["date"] == "2027-01-01" and out[0]["dump"] is None and out[0]["added"] == []
+    assert [e["date"] for e in out if e["dump"]] == ["2026-11-29"]  # the full history still holds it, once

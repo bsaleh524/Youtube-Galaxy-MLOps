@@ -68,6 +68,13 @@ def _files_under(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file())
 
 
+def staged_changes(changes_file: Path) -> Path:
+    """A temp copy holding only the newest 12 entries; data/changes.json keeps the full history."""
+    from pipeline.changes import staged_copy
+
+    return staged_copy(changes_file)
+
+
 def galaxy_files(build_dir: Path, dist_dir: Path | None, changes: Path | None = None) -> list[tuple[str, Path]]:
     """(path relative to the galaxy dir, local file), in upload order; manifest.json last."""
     build_dir = Path(build_dir)
@@ -89,7 +96,7 @@ def galaxy_files(build_dir: Path, dist_dir: Path | None, changes: Path | None = 
                 out.append((rel, p))
         out.extend(sorted(last))  # ".htaccess" sorts before "index.html"
     if changes is not None:
-        out.append(("changes.json", changes))
+        out.append(("changes.json", staged_changes(changes)))
     out.append(("manifest.json", build_dir / "manifest.json"))
     return out
 
@@ -536,7 +543,7 @@ def _publish_changes(a, settings, changes_file: Path, log) -> int:
         return 1
     ctx, _, galaxy_base = _open(a, settings)
     with ctx as remote:
-        acts = plan_uploads([("changes.json", changes_file)], remote, galaxy_base, ALWAYS_GALAXY)
+        acts = plan_uploads([("changes.json", staged_changes(changes_file))], remote, galaxy_base, ALWAYS_GALAXY)
         if a.dry_run:
             print(format_actions(acts))
             return 0

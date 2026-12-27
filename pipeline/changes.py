@@ -3,7 +3,7 @@
     uv run python -m pipeline.changes [--date YYYY-MM-DD] [--data-dir DIR]
 
 Turns the newest import report that is not yet in data/changes.json into one entry (who was added to and
-removed from the wiki), or a "no change" entry when there is none, and keeps the newest 12 entries.
+removed from the wiki), or a "no change" entry when there is none, and keeps the full history; the site gets the newest 12.
 `make publish-changes` uploads the file as galaxy/changes.json.
 
 Only directories named exactly `import-<dump>` whose report's `dump` equals that suffix count, so a renamed
@@ -18,7 +18,7 @@ import sys
 from datetime import date as _date
 from pathlib import Path
 
-KEEP = 12
+PUBLISH_COUNT = 12  # the site shows the newest 12 weeks; data/changes.json keeps everything
 
 
 def entry(date: str, dump: str | None, report: dict | None, titles: dict[str, str]) -> dict:
@@ -49,14 +49,33 @@ def load(changes_path: Path) -> list[dict]:
 
 
 def record(changes_path: Path, new_entry: dict) -> list[dict]:
-    """Add the entry (replacing any with the same date), newest first, newest 12 kept; written to disk."""
+    """Add the entry (replacing any with the same date), newest first; the full history is written to disk."""
     kept = [e for e in load(changes_path) if e.get("date") != new_entry["date"]]
-    out = sorted([new_entry, *kept], key=lambda e: e["date"], reverse=True)[:KEEP]
+    out = sorted([new_entry, *kept], key=lambda e: e["date"], reverse=True)
     path = Path(changes_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     tmp.replace(path)
+    return out
+
+
+def published_entries(entries: list[dict], n: int = PUBLISH_COUNT) -> list[dict]:
+    """The newest `n` entries, newest first: what galaxy/changes.json carries."""
+    return sorted(entries, key=lambda e: e["date"], reverse=True)[:n]
+
+
+def staged_copy(changes_path: Path) -> Path:
+    """Write the published slice of `changes_path` to a temp file (removed at exit); the original is untouched."""
+    import atexit
+    import shutil
+    import tempfile
+
+    d = Path(tempfile.mkdtemp(prefix="galaxy-changes-"))
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    out = d / "changes.json"
+    out.write_text(json.dumps(published_entries(load(changes_path)), ensure_ascii=False, indent=1) + "\n",
+                   encoding="utf-8")
     return out
 
 
