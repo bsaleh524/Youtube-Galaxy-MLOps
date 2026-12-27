@@ -165,6 +165,16 @@ def test_description_paragraphs_only(pages):
     assert "Rocky Rakoon" not in description(pages["Rocky (disambiguation)"].text)
 
 
+def test_interlanguage_links_hidden(pages):
+    d = description(pages["PaperPlane"].text)
+    assert "es:" not in d and "pt-br:" not in d and not d.endswith("PaperPlane")
+    # a leading colon makes a visible link; titles with other prefixes stay visible
+    assert description("See [[:es:Foo|bar]] and [[:de:Baz]].") == "See bar and de:Baz."
+    assert description("[[es:Foo|x]] [[Raid: Shadow Legends]] [[w:c:utau:Ken|Ken]]") == (
+        "Raid: Shadow Legends Ken"
+    )
+
+
 @pytest.mark.parametrize(
     "wikitext, expected",
     [

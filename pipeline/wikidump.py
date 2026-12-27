@@ -62,6 +62,18 @@ INFOBOX_TEMPLATES = ("YouTuber1", "YouTuber2", "YouTuber", "Infobox YouTuber")
 RENDER_AS_TEXT = frozenset({"w", "c", "lc", "!", "small"})
 DROP_TAGS = frozenset({"ref", "references", "gallery", "table"})
 HIDDEN_NAMESPACES = frozenset({"file", "image", "category"})
+# Interlanguage links ([[es:Smosh]]) render nowhere in the article body. These are the language
+# prefixes found as link prefixes on creator pages in the 2026-11-24 dump (es 499, ru 68, de 49,
+# it 35, vi 31, fr 28, pt-br 13, pl 11, nl 9, zh 9, th 8, ja 4, zh-tw 4, ko 3, cs 2, da 2, el 1,
+# hi 1), plus other Fandom content languages. A fixed set, not a regex, because 2-3 letter
+# prefixes also start real titles ("Raid: Shadow Legends") and interwikis (w:, wt:) are visible.
+LANGUAGE_PREFIXES = frozenset(
+    {
+        "cs", "da", "de", "el", "es", "fr", "hi", "it", "ja", "ko", "nl", "pl", "pt-br", "ru",
+        "th", "vi", "zh", "zh-tw",
+        "ar", "fi", "he", "hu", "id", "ms", "no", "pt", "ro", "sv", "tl", "tr", "uk", "zh-hk",
+    }
+)  # fmt: skip
 READ_FIELDS = frozenset(
     {"display name", "title", "channel id", "username", "user id", "handle", "image", "status"}
 )
@@ -172,11 +184,17 @@ def _template_key(name: object) -> str:
     return k.removeprefix("template:").strip()
 
 
-def _hidden_link(title: str) -> bool:
-    if title.startswith(":"):  # [[:Category:X]] is a visible link
-        return False
+def _link_namespace(title: str) -> str | None:
+    """The prefix of an unprefixed-by-colon link ([[ns:...]]), casefolded; None if visible."""
+    if title.startswith(":"):  # [[:Category:X]] and [[:es:X]] are visible links
+        return None
     ns, sep, _ = title.partition(":")
-    return bool(sep) and ns.strip().casefold() in HIDDEN_NAMESPACES
+    return ns.strip().casefold() if sep else None
+
+
+def _hidden_link(title: str) -> bool:
+    """File, Image and Category links and interlanguage links render nothing in the text."""
+    return _link_namespace(title) in HIDDEN_NAMESPACES | LANGUAGE_PREFIXES
 
 
 def _date(key: str, node: Template) -> str:
@@ -292,7 +310,7 @@ def _image_file(value: Wikicode) -> str | None:
         return name or None
     for link in value.filter_wikilinks(recursive=True):
         title = str(link.title).strip()
-        if _hidden_link(title):
+        if _link_namespace(title) in {"file", "image"}:
             return _strip_file_prefix(title).strip() or None
     name = _strip_file_prefix(_clean(_render(value))).strip()
     return name or None
