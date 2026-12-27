@@ -84,6 +84,8 @@ make champion VERSION=<new version>           # a --no-gate publish never become
 
 Later weeks use the normal flow above (or the Sunday DAG).
 
+If `make refresh` or `make pipeline` stops partway, just run it again: the steps are idempotent and embeddings are cached, so only the unfinished work is redone. If a publish fails after a build, the next Sunday run sees no new data and uploads only `changes.json`, so run `make publish` by hand to put the build live.
+
 ## Rolling back
 
 ```bash

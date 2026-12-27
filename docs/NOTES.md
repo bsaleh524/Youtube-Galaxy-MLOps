@@ -431,6 +431,6 @@ Owner decisions:
 
 `make record-changes` wrote the first-import entry (`first_import: true`, +897 added, -4,907 removed, 15,891 updated). Recall drift is tracked in issue #15.
 
-**Pipeline bug found:** the first `make pipeline` crashed with exit 139 (segfault) right after the embed step, because torch and the clustering libraries share one process once the embedding model actually loads. Running `make cluster` alone worked, and a second `make pipeline` (embeddings now cached) completed. Not fixed; a weekly run that embeds many creators may hit it again.
+**Pipeline bug found and fixed:** the first `make pipeline` crashed with exit 139 (segfault) right after the embed step, because torch (embed) and numba/umap (cluster) cannot share one process. `make cluster` alone worked, and a second `make pipeline` with cached embeddings completed. Fix: `pipeline.run` now runs each step as its own subprocess (`python -m pipeline.<step>`), exit codes propagate. The Airflow `pipeline` task also has one retry after 5 minutes as a backstop.
 
 Not yet done (Checkpoint 2, owner): `make preview` check, publish, `make champion`, closing issues #4 and #2, posting numbers on #15.

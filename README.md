@@ -192,7 +192,7 @@ How creators are embedded and how each version scored: [docs/EMBEDDINGS.md](docs
 
 ## Weekly refresh
 
-The Airflow DAG `galaxy_refresh` (`dags/galaxy_refresh.py`) runs every Sunday at 06:00 local time while `make airflow` is running (the machine must be awake). Tasks: `fetch_dump` > `import_dump` > `pipeline` > `record_changes` > `publish`. `publish` runs `make publish` if the pipeline built a new version, or `make publish-changes` (only the Data changes list) if nothing changed. A failing quality gate stops the run before anything is recorded or published. Test it with `make test-dag`.
+The Airflow DAG `galaxy_refresh` (`dags/galaxy_refresh.py`) runs every Sunday at 06:00 local time (`start_airflow.sh` sets `AIRFLOW__CORE__DEFAULT_TIMEZONE=system`, so the schedule follows this machine's clock) while `make airflow` is running (the machine must be awake). Tasks: `fetch_dump` > `import_dump` > `pipeline` > `record_changes` > `publish`. `publish` runs `make publish` if the pipeline built a new version, or `make publish-changes` (only the Data changes list) if nothing changed. A failing quality gate stops the run before anything is recorded or published. Test it with `make test-dag`.
 
 ## Rerunning things
 
