@@ -8,6 +8,10 @@ removed from the wiki), or a "no change" entry when there is none, and keeps the
 
 Only directories named exactly `import-<dump>` whose report's `dump` equals that suffix count, so a renamed
 copy such as `import-<dump>.old-rule` is never picked up. `returned` creators count as added.
+
+When several imports are unrecorded (say a week whose run failed), they go into ONE entry, oldest first:
+an id added then deleted (or deleted then returned) nets out and appears in neither list; `updated` is the
+sum of each report's count; `dump` is the newest dump and `dumps` lists every dump the entry covers.
 """
 
 from __future__ import annotations
@@ -104,21 +108,50 @@ def _manifests(snapshots: Path) -> list[dict]:
 
 def build(data_dir: Path, date: str, existing: list[dict]) -> dict:
     """The entry for `date`. The same-date entry's dump counts as unrecorded, so a same-day rerun repeats it."""
-    recorded = {e.get("dump") for e in existing if e.get("date") != date and e.get("dump")}
+    recorded = {d for e in existing if e.get("date") != date for d in [e.get("dump"), *e.get("dumps", [])] if d}
     todo = [r for r in import_reports(Path(data_dir) / "runs") if r["dump"] not in recorded]
     if not todo:
         return entry(date, None, None, {})
-    report = dict(todo[-1])
     snapshots = Path(data_dir) / "raw" / "snapshots"
-    previous = [m for m in _manifests(snapshots) if m.get("sha256") == report.get("previous_snapshot_sha256")]
-    report["first_import"] = any(m.get("source") == "seed" for m in previous)
+    manifests = _manifests(snapshots)
+    report = merge_reports(todo)
+    report["first_import"] = any(
+        m.get("source") == "seed" for r in todo for m in manifests
+        if m.get("sha256") == r.get("previous_snapshot_sha256"))
     titles: dict[str, str] = {}
-    try:
-        creators = json.loads((snapshots / report["snapshot"] / "creators.json").read_text(encoding="utf-8"))
-        titles = {c["id"]: c["title"] for c in creators}
-    except (KeyError, OSError, ValueError):
-        pass  # ids stand in for titles
-    return entry(date, report["dump"], report, titles)
+    for r in todo:  # oldest first, so the newest snapshot's title wins
+        try:
+            creators = json.loads((snapshots / r["snapshot"] / "creators.json").read_text(encoding="utf-8"))
+            titles.update({c["id"]: c["title"] for c in creators})
+        except (KeyError, OSError, ValueError):
+            pass  # ids stand in for titles
+    e = entry(date, report["dump"], report, titles)
+    e["dumps"] = [r["dump"] for r in todo]
+    return e
+
+
+def merge_reports(reports: list[dict]) -> dict:
+    """Fold import reports (oldest first) into one: added/deleted net out, updated counts add up.
+
+    The result's `changes.updated` is a list whose length is the summed count (ids may repeat)."""
+    added: dict[str, None] = {}
+    deleted: dict[str, None] = {}
+    updated: list[str] = []
+    for r in reports:
+        ch = r.get("changes", {})
+        for i in [*ch.get("added", []), *ch.get("returned", [])]:
+            if i in deleted:
+                del deleted[i]  # deleted earlier in the window, back now: no net change
+            else:
+                added[i] = None
+        for i in ch.get("deleted", []):
+            if i in added:
+                del added[i]  # added earlier in the window, gone again: no net change
+            else:
+                deleted[i] = None
+        updated.extend(ch.get("updated", []))
+    return {**reports[-1], "changes": {"added": list(added), "returned": [], "deleted": list(deleted),
+                                       "updated": updated}}
 
 
 def main(argv: list[str] | None = None) -> int:

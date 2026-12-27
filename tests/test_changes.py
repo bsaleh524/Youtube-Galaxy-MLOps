@@ -120,3 +120,37 @@ def test_old_dump_is_not_recorded_again_after_many_quiet_weeks(tmp_path):
     out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
     assert out[0]["date"] == "2027-01-01" and out[0]["dump"] is None and out[0]["added"] == []
     assert [e["date"] for e in out if e["dump"]] == ["2026-11-29"]  # the full history still holds it, once
+
+
+def test_several_unrecorded_imports_are_merged_into_one_entry(tmp_path):
+    # Two dumps landed before record-changes ran (e.g. a week whose run failed). Neither may be lost.
+    d = tmp_path
+    for name, src, sha in [("s0", "seed", "aaa"), ("s1", "dump:20261201-11111111", "bbb"),
+                           ("s2", "dump:20261208-22222222", "ccc")]:
+        _write(d / "raw" / "snapshots" / name / "manifest.json", {"source": src, "sha256": sha})
+    recs = [{"id": f"fandom_{i}", "title": f"T{i}"} for i in range(1, 9)]
+    _write(d / "raw" / "snapshots" / "s1" / "creators.json", recs[:7])
+    _write(d / "raw" / "snapshots" / "s2" / "creators.json", recs)
+    _write(d / "runs" / "import-20261201-11111111" / "report.json", {
+        "dump": "20261201-11111111", "dump_date": "2026-12-01", "snapshot": "s1", "previous_snapshot_sha256": "aaa",
+        "changes": {"added": ["fandom_1", "fandom_2"], "returned": [], "deleted": ["fandom_5", "fandom_6"],
+                    "updated": ["fandom_7", "fandom_3"]}})
+    _write(d / "runs" / "import-20261208-22222222" / "report.json", {
+        "dump": "20261208-22222222", "dump_date": "2026-12-08", "snapshot": "s2", "previous_snapshot_sha256": "bbb",
+        "changes": {"added": ["fandom_8"], "returned": ["fandom_5"], "deleted": ["fandom_2", "fandom_4"],
+                    "updated": ["fandom_7"]}})
+    changes.main(["--date", "2026-12-13", "--data-dir", str(d)])
+    out = json.loads((d / "changes.json").read_text(encoding="utf-8"))
+    assert len(out) == 1
+    e = out[0]
+    # fandom_2: added then deleted -> nets out. fandom_5: deleted then returned -> nets out.
+    assert [a["id"] for a in e["added"]] == ["fandom_1", "fandom_8"]
+    assert [x["id"] for x in e["deleted"]] == ["fandom_6", "fandom_4"]
+    assert e["added"][1]["title"] == "T8" and e["deleted"][0]["title"] == "T6"
+    assert e["updated"] == 3  # summed across reports
+    assert e["dump"] == "20261208-22222222" and e["dumps"] == ["20261201-11111111", "20261208-22222222"]
+    assert e["first_import"] is True  # the older report replaced the seed scrape
+    # the next week neither dump comes back
+    changes.main(["--date", "2026-12-20", "--data-dir", str(d)])
+    nxt = json.loads((d / "changes.json").read_text(encoding="utf-8"))[0]
+    assert nxt["date"] == "2026-12-20" and nxt["dump"] is None
