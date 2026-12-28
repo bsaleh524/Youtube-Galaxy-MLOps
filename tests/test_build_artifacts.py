@@ -281,7 +281,7 @@ def test_manifest_records_layout(tmp_path, built):
 
 def test_build_writes_connections(tmp_path, built):
     _, records, X, model = built
-    a, b, c = model.ids[:3]
+    a, b = model.ids[:2]
     out = build(records, X, model, {}, tmp_path / "c", "20261118-000001-abcdef12",
                 connections={a: [b, "ghost"], "ghost": [a], b: [a]})
     assert load(out, "connections.json") == {a: [b], b: [a]}
