@@ -14,7 +14,7 @@ Assign mode (weekly) keeps cluster identity fixed: creators whose id and text ha
 unchanged keep their cluster and coordinates byte-for-byte; new or edited creators go to the
 nearest centroid and are placed with the saved UMAP reducers; removed creators are dropped.
 Neighbours and centroids are recomputed. Keys, names and colours are never touched. When the
-share of creators placed by assign since the last fit exceeds DRIFT_RECOMMEND it logs
+share of creators assigned to a cluster by assign since the last fit exceeds DRIFT_RECOMMEND it logs
 "re-cluster recommended" but still succeeds. The report goes to data/runs/<run_id>/assign_report.json.
 The last stdout line is a JSON summary.
 """
@@ -157,8 +157,15 @@ def assign(
     embeddings_sha256: str,
     run_id: str,
     n_neighbors: int = N_NEIGHBORS,
+    layouter: Layouter | None = None,
 ) -> tuple[GalaxyModel, dict]:
-    """Place the current creators into the existing clusters without changing cluster identity."""
+    """Place the current creators into the existing clusters without changing cluster identity.
+
+    Cluster labels come from the nearest centroid (unchanged creators keep theirs). The layout is
+    refitted for all current creators: cold on the first switch from a UMAP model (or when too few
+    ids are shared with the previous model), otherwise warm from the previous positions. Either
+    way it is Procrustes-aligned to the previous model so the map does not spin between weeks.
+    """
     t0 = time.perf_counter()
     old = {rid: i for i, rid in enumerate(model.ids)}
     keep = [i for i, rid in enumerate(ids) if rid in old and model.hashes[old[rid]] == hashes[i]]
@@ -169,24 +176,34 @@ def assign(
 
     n, k = len(ids), model.centroids.shape[0]
     labels = np.empty(n, dtype=np.int32)
-    xy2 = np.empty((n, model.xy2.shape[1]), dtype=np.float32)
-    xyz3 = np.empty((n, model.xyz3.shape[1]), dtype=np.float32)
     from_fit = np.zeros(n, dtype=bool)
     if keep:
         src = np.array([old[ids[i]] for i in keep])
         dst = np.array(keep)
         labels[dst] = model.labels[src]
-        xy2[dst] = model.xy2[src]
-        xyz3[dst] = model.xyz3[src]
         from_fit[dst] = model.from_fit[src]
     if place:
-        if model.reducer2d is None or model.reducer3d is None:
-            raise ValueError("model has no saved UMAP reducer; re-run `--mode fit` to save one")
         dst = np.array(place)
-        Xp = X[dst]
-        labels[dst] = clusterlib.assign_nearest(Xp, model.centroids)
-        xy2[dst] = np.asarray(model.reducer2d.transform(Xp), dtype=np.float32)
-        xyz3[dst] = np.asarray(model.reducer3d.transform(Xp), dtype=np.float32)
+        labels[dst] = clusterlib.assign_nearest(X[dst], model.centroids)
+
+    layouter = layouter or TsneLayouter(SEED)
+    shared = sum(1 for rid in ids if rid in old)
+    cold = (
+        model.meta.get("layout", {}).get("method") != "tsne"
+        or shared < layout_mod.START_NEIGHBOURS + 1
+    )
+    t1 = time.perf_counter()
+    positions = {}
+    for attr, d in (("xy2", 2), ("xyz3", 3)):
+        if cold:
+            pos = layouter.cold(X, d)
+        else:
+            init = layout_mod.start_positions(X, ids, model.ids, getattr(model, attr))
+            pos = layouter.warm(X, init, d)
+        positions[attr], _ = _align(np.asarray(pos), model, attr, ids)
+        positions[attr] = positions[attr].astype(np.float32)
+    layout_seconds = round(time.perf_counter() - t1, 2)
+    xy2, xyz3 = positions["xy2"], positions["xyz3"]
 
     centroids = model.centroids.copy()  # an emptied cluster keeps its old centroid
     for c in np.unique(labels):
@@ -199,13 +216,14 @@ def assign(
     meta = dict(model.meta)
     meta["embeddings_sha256"] = embeddings_sha256
     meta["last_assign_run_id"] = run_id
+    meta["layout"] = layout_mod.to_meta(run_id if cold else model.meta["layout"]["lineage"], cold)
     out = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors,
                       from_fit, model.registry)
 
     drift = float((~from_fit).sum() / n) if n else 0.0
     recommend = drift > DRIFT_RECOMMEND
     if recommend:
-        log.warning("re-cluster recommended: %.1f%% of creators placed by assign since the last fit (> %.0f%%)",
+        log.warning("re-cluster recommended: %.1f%% of creators assigned to a cluster by assign since the last fit (> %.0f%%)",
                     100 * drift, 100 * DRIFT_RECOMMEND)
     report = {
         "run_id": run_id,
@@ -220,6 +238,8 @@ def assign(
         "recluster_recommended": recommend,
         "empty_clusters": sorted(set(range(k)) - set(np.unique(labels).tolist())),
         "sizes": clusterlib.size_stats(labels, k),
+        "layout": "cold" if cold else "warm",
+        "layout_seconds": layout_seconds,
         "seconds": round(time.perf_counter() - t0, 2),
     }
     return out, report
