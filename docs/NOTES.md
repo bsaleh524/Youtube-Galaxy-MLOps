@@ -475,5 +475,13 @@ Before alignment the movement was 4-8%, almost all of it the whole map stretchin
 | 3 `20261228-051946-10618494` | warm, 250/250 | 80.3 | 6.6% / 8.9% (vs run 2) |
 | 4 `20261228-052140-10618494` | warm, 250/150 | 55.2 | 5.8% / 5.3% (vs run 3) |
 
-All other gate checks passed on every run (silhouette 0.028, recall@8 0.171, 21,695 creators, agreement 0.769). The movement is far above the spike's 0.7%, and it falls run by run. The first cold layout was aligned to the old UMAP scale, so the first warm starts were not at t-SNE's natural scale. The 3D warm count was cut from 250 to 150 iterations because it cut 3D movement and time. A warm refit of unchanged data should move almost nothing, so this needs another look once the new layout is live and weekly runs show the steady-state number.
+These runs were wrong: Procrustes alignment rescaled the new layout to the previous layout's scale, which on the switch was UMAP's small scale. t-SNE is not scale-invariant, so every warm refit started from shrunken positions, re-expanded, and never settled. The fix: `procrustes_align(..., scale=False)` (rotation and shift only) in `cluster._align`, so models keep t-SNE's native scale. `layout_check.movement` still uses the similarity alignment. A regression test covers it. `pipeline.cluster --cold-layout` re-lays out cold without re-clustering.
 
+**After the fix (3D warm back to 250 iterations):**
+
+| Run | Layout | Layout seconds | Move vs previous build, 2D p95 / 3D p95 |
+|---|---|---|---|
+| 5 `20261228-053020-10618494` | cold (`--cold-layout`) | 239.2 | (new layout) |
+| 6 `20261228-053244-10618494` | warm, 250/250 | 99.8 | 0.86% / 2.39% (vs run 5) |
+
+All other gate checks passed on every run (silhouette 0.028, recall@8 0.171, 21,695 creators, agreement 0.769); only the review hold failed, as intended.

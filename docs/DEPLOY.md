@@ -103,6 +103,7 @@ make approve-layout               # or VERSION=<version>: records the approval a
 make publish                      # publishes and sets the champion
 ```
 
+- **Re-laying out without re-clustering:** `uv run python -m pipeline.cluster --cold-layout` makes a fresh cold layout and puts it under the same review hold. Then run `make build eval gate`.
 - **What to judge:** the shape of the map, and dot size and opacity. t-SNE spreads creators more evenly than UMAP did.
 - **Weekly runs after that** refit warm from last week's positions and never need approval. The gate fails only if the 2D 95th-percentile move against the live build is over 3% of the map width. Then look at `data/runs/eval-<version>/gate.json`, and either publish with `--no-gate` or leave it.
 - **How big was the move?** `uv run python -m pipeline.layout_check compare <old build dir> <new build dir>` prints the 2D and 3D movement.
