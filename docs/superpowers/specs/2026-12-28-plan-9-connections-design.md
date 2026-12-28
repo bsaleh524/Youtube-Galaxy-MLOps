@@ -87,19 +87,33 @@ to their level-2 parent):
    favorite pages, references, gallery, notes, licensing). The exact word lists live in one committed config
    file so they can be tuned after the review.
 2. **Candidates** are `[[wikilinks]]` (not File/Image/Category or other namespaces) in the remaining text,
-   resolved to a live creator B ≠ A.
-3. **Drop hubs:** any B on a committed exclusion list (initially the platform/game/company pages the spike
-   surfaced: Minecraft, Twitch, Roblox, TikTok and similar). The builder fills the initial list from a
-   top-degree report and the owner confirms it during the review.
-4. **Keep** the pair {A, B} if either:
+   resolved to a live creator B ≠ A. Templates (infoboxes, navboxes, `{{...}}` parameters), tables,
+   galleries and refs are stripped first, so their links never count. A "See also" / "Related" section is a
+   *not-content* section (rule 1). Bullet and numbered list items stay; each list item is its own
+   "sentence". Everywhere else a sentence is split on `.`/`!`/`?` followed by a space, or a line break.
+3. **Drop hubs:** any B on the committed exclusion list (initially the platform/game/company pages the spike
+   surfaced: Minecraft, Twitch, Roblox, TikTok and similar), by creator id. The builder fills the initial
+   list from a top-degree report; the owner adds to it during the review, and a rerun is cheap. No automatic
+   degree cap: real hubs (PewDiePie, MrBeast) genuinely hang out with many creators.
+4. **Mentions.** Each surviving link occurrence is a *mention* of the pair {A, B}. A mention is *clean*
+   unless its sentence contains a drama word (same drama list as rule 1); a drama mention is kept in
+   `reasons` with `drama: true` but never counts toward keeping the pair. This catches feuds described
+   outside a drama heading.
+5. **Keep** the pair {A, B} if either:
    - **mutual:** B's page also has a candidate link to A that survived rules 1–3; or
    - **cue:** the sentence containing the link has a hangout cue: collaborate/collab, friend(s) with / best
      friend / close friend, member of / members / group / crew / squad, co-host / co-founded / podcast with,
      roommate, duo, appeared with / alongside, featuring / feat. Plain "with" is **not** a cue.
-   - and in either case the sentence does **not** contain a drama word (same drama list as rule 1), which
-     catches feuds described outside a drama heading.
+   Precisely:
+   - **cue:** at least one clean mention (from either page) has a cue word. A cue pair survives drama
+     elsewhere: creators who collabbed and later feuded did hang out (e.g. Mini Ladd and Terroriser).
+   - **mutual:** each page has at least one clean mention of the other, and **the pair has no drama mention
+     and no link inside a drama section on either page**. Plain mutual links are the weaker evidence, so any
+     sign of a feud drops a mutual-only pair. (Drama-section links are not mentions under rule 1, but the
+     step still notes them per pair for this check.)
+   - A pair that meets both is kind `cue` + `mutual` (stored as `kind: "both"`).
 
-A connection is undirected. Its **strength** is used only for ordering: mutual before cue-only, then by
+A connection is undirected. Its **strength** is used only for ordering: `both`, then `mutual`, then `cue`, then by
 the number of surviving mentions across both pages, then by title.
 
 ### Outputs
@@ -107,8 +121,10 @@ the number of surviving mentions across both pages, then by title.
 - `make connections` → `pipeline/connections.py`. Reads the newest extracted dump (extracting it if needed,
   as `import_dump` already does) and the current snapshot; writes
   `data/connections/current.json`:
-  `{dump, snapshot_sha256, edges: [{a, b, kind: "mutual"|"cue", mentions: n, reasons: [{from, section, sentence}]}]}`
-  with `a < b` by id, sorted, byte-identical for the same inputs. `reasons` holds every surviving mention
+  `{dump, snapshot_sha256, edges: [{a, b, kind: "both"|"mutual"|"cue", mentions: n, reasons: [{from, section, sentence, cue, drama}]}]}`
+  with `a < b` by id, sorted, byte-identical for the same inputs. If the existing file's `dump` and
+  `snapshot_sha256` already match the newest dump and the current snapshot, the step does nothing (the
+  dump parse takes minutes, so the weekly run skips it when neither changed). `reasons` holds every surviving mention
   (sentence cut to ~200 chars). This file is the shared base for the later map and predictor.
 - **Pipeline wiring:** a `connections` step runs in `make refresh` and in the DAG between `import_dump`
   and `pipeline`. Its output's sha256 joins `pipeline.run.current_inputs`, so a change in connections
@@ -125,12 +141,16 @@ the number of surviving mentions across both pages, then by title.
 ### Review (before anything ships)
 
 - `make connections-sample` (`N=50`, seeded, `SEED=` to redraw) writes a Markdown file to `data/runs/`
-  listing N random connections: both titles, kind, every reason (page, section, sentence) and both wiki
+  listing N random connections, **split evenly by kind** (cue-only, mutual-only, both; any remainder goes
+  to the largest kind) so each kind's precision can be judged: both titles, kind, every reason (page, section, sentence) and both wiki
   links, with a blank "OK / wrong" mark per row. It also lists the 25 highest-degree creators (hub check)
   and a few named spot checks (VanossGaming, Markiplier, H3h3Productions, Mini Ladd).
 - The owner marks the sample. **Bar:** at most 5 of 50 wrong (90%), and no feud among the wrong ones.
-  Tuning the word lists and hub list is fine; then redraw with a new seed. If the bar cannot be met by
-  tuning, stop and come back to approach B (new plan).
+  Tuning the word lists and hub list is fine; then redraw with a new seed. If one kind is clearly the
+  problem, the config can switch that kind off (`kinds:` list) and the sample is redrawn. A random 50 cannot
+  prove "zero feuds" overall, so the sample file also lists **every** kept pair where either page has a
+  drama section that mentions the other (the riskiest pairs), for the owner to skim. If the bar cannot be
+  met by tuning, stop and come back to approach B (new plan).
 - The site change is merged but **published only after the owner passes the review** (publishing is on
   the owner's go as always).
 
@@ -148,9 +168,15 @@ the number of surviving mentions across both pages, then by title.
 - 12 shown, "Show all" beyond; hidden when empty.
 - Review bar 45/50 with zero feuds.
 - Connections only between live creators.
+- Drama handling: a drama sentence never counts; a cue pair survives drama elsewhere, a mutual-only pair
+  does not (see rule 5).
+- Templates, infoboxes, navboxes and tables are ignored; list items count as sentences.
+- The sample is split evenly by kind, plus a full list of the riskiest pairs; a kind can be switched off.
+- The step skips itself when the dump and snapshot are unchanged.
+- Hubs: a committed id list, no degree cap.
 
 ## Left to the builder
 
-- Module/function split inside `pipeline/connections.py`, sentence splitting, how the word lists are stored
-  (one committed YAML or Python constants file), test fixtures (small synthetic wikitext pages).
+- Module/function split inside `pipeline/connections.py`, sentence splitting, how the word lists, hub ids and `kinds` are stored
+  (one committed YAML file is preferred), test fixtures (small synthetic wikitext pages).
 - Exact panel CSS (match "Similar creators").
