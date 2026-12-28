@@ -21,6 +21,7 @@ from pathlib import Path
 from pipeline.evaluate import format_markdown
 
 EXPERIMENT = "galaxy-refresh"
+CONNECTIONS_EXPERIMENT = "connections"
 MODEL = "galaxy"
 ALIAS = "champion"
 VERSION_TAG = "galaxy.version"
@@ -40,13 +41,13 @@ def _client(data_dir: Path):
     return MlflowClient(tracking_uri=tracking_uri(data_dir), registry_uri=tracking_uri(data_dir))
 
 
-def _experiment_id(client, data_dir: Path) -> str:
-    exp = client.get_experiment_by_name(EXPERIMENT)
+def _experiment_id(client, data_dir: Path, name: str = EXPERIMENT) -> str:
+    exp = client.get_experiment_by_name(name)
     if exp is not None:
         return exp.experiment_id
     artifacts = (Path(data_dir) / "mlflow" / "artifacts").resolve()
     artifacts.mkdir(parents=True, exist_ok=True)
-    return client.create_experiment(EXPERIMENT, artifact_location=str(artifacts))
+    return client.create_experiment(name, artifact_location=str(artifacts))
 
 
 def _metrics(report: dict) -> dict[str, float]:
@@ -85,6 +86,29 @@ def log_eval(report: dict, build_dir: Path, data_dir: Path) -> str:
         p = build_dir / rel
         if p.exists():
             client.log_artifact(rid, str(p), "bundle")
+    client.set_terminated(rid)
+    return rid
+
+
+def log_connections_eval(report: dict, data_dir: Path) -> str:
+    """One run in experiment "connections": the labeller's test-set score and the list's size."""
+    client = _client(data_dir)
+    run = client.create_run(
+        _experiment_id(client, data_dir, CONNECTIONS_EXPERIMENT),
+        run_name=f"{report['dump']}-{report['prompt_version']}",
+    )
+    rid = run.info.run_id
+    for k in ("model", "prompt_version", "dump"):
+        client.log_param(rid, k, report[k])
+    metrics = dict(report["eval"])
+    metrics.update(report.get("counts", {}))
+    for k in ("accuracy", "feud_leak", "edges", "creators_connected"):
+        if k in metrics:
+            client.log_metric(rid, k, float(metrics[k]))
+    client.log_text(rid, json.dumps(report, indent=1, ensure_ascii=False), "report.json")
+    out = Path(data_dir) / "runs" / f"connections-{report['dump']}" / "report.md"
+    if out.exists():
+        client.log_artifact(rid, str(out))
     client.set_terminated(rid)
     return rid
 

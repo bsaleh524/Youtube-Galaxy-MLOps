@@ -1,0 +1,242 @@
+import json
+
+import yaml
+
+from pipeline import connections as C
+from pipeline.connections_candidates import Config, Mention, collect, load_config
+from pipeline.connections_label import mention_key
+from pipeline.snapshot import write_snapshot
+from pipeline.wikidump import Page
+
+
+def M(src, dst, sentence="s", section="Career"):
+    return Mention(src, dst, f"T{src}", f"T{dst}", section, sentence)
+
+
+def key(m):
+    return f"{m.src}|{m.dst}|{m.section}|{m.sentence}"
+
+
+def edges_for(pairs):
+    """pairs: list of (mention, label)."""
+    return C.build_edges([m for m, _ in pairs], {key(m): lab for m, lab in pairs}, key)
+
+
+def test_pair_kept_with_one_hung_out_even_with_feud():
+    (e,) = edges_for([(M("b", "a", "x"), "feud"), (M("a", "b", "y"), "hung_out")])
+    assert (e["a"], e["b"], e["mutual"], e["hung_out"]) == ("a", "b", False, 1)
+    assert [r["label"] for r in e["reasons"]] == ["hung_out", "feud"]  # sorted by from: a, b
+    assert set(e["reasons"][0]) == {"from", "section", "sentence", "label"}
+
+
+def test_pair_dropped_when_only_feud_and_mention():
+    assert edges_for([(M("a", "b", "x"), "feud"), (M("b", "a", "y"), "mention")]) == []
+
+
+def test_mutual_requires_both_directions():
+    (one,) = edges_for([(M("a", "b", "x"), "hung_out"), (M("a", "b", "y"), "hung_out")])
+    assert one["mutual"] is False and one["hung_out"] == 2
+    (both,) = edges_for([(M("a", "b", "x"), "hung_out"), (M("b", "a", "y"), "hung_out")])
+    assert both["mutual"] is True and both["hung_out"] == 2
+
+
+def test_edges_sorted_and_a_less_than_b():
+    out = edges_for(
+        [(M("c", "a"), "hung_out"), (M("b", "a"), "hung_out"), (M("b", "c"), "hung_out")]
+    )
+    assert [(e["a"], e["b"]) for e in out] == [("a", "b"), ("a", "c"), ("b", "c")]
+
+
+def test_neighbours_order():
+    edges = [
+        {"a": "a", "b": "b", "mutual": False, "hung_out": 5},
+        {"a": "a", "b": "c", "mutual": True, "hung_out": 2},
+        {"a": "a", "b": "d", "mutual": False, "hung_out": 5},
+        {"a": "a", "b": "e", "mutual": False, "hung_out": 1},
+    ]
+    titles = {"a": "A", "b": "Zed", "c": "C", "d": "Abe", "e": "E"}
+    n = C.neighbours(edges, titles)
+    assert n["a"] == ["c", "d", "b", "e"]  # mutual, then count desc, then title
+    assert n["c"] == ["a"] and n["e"] == ["a"]
+
+
+def fake(table):
+    def labeller(ms):
+        return [table[m] for m in ms]
+
+    return labeller
+
+
+def test_score_and_feud_leak():
+    m1, m2, m3, m4 = M("a", "b", "1"), M("a", "b", "2"), M("a", "b", "3"), M("a", "b", "4")
+    items = [(m1, "feud"), (m2, "feud"), (m3, "hung_out"), (m4, "mention")]
+    s = C.score(items, fake({m1: "hung_out", m2: "feud", m3: "hung_out", m4: "hung_out"}))
+    assert s["accuracy"] == 0.5 and s["feud_leak"] == 1 and s["n"] == 4
+    assert s["confusion"]["feud"] == {"hung_out": 1, "feud": 1}
+    assert {w["sentence"] for w in s["wrong"]} == {"1", "4"}
+    assert {w["gold"] for w in s["wrong"]} == {"feud", "mention"}
+
+
+def test_passes_bar():
+    cfg = load_config()
+    assert C.passes({"accuracy": 0.90, "feud_leak": 1}, cfg)
+    assert not C.passes({"accuracy": 0.89, "feud_leak": 1}, cfg)
+    assert not C.passes({"accuracy": 0.95, "feud_leak": 2}, cfg)
+
+
+# --- the step -----------------------------------------------------------------------------
+
+
+def rec(pid, title):
+    return {
+        "id": f"fandom_{pid}", "title": title, "description": "d", "thumbnail": "t",
+        "youtube_url": "u", "url": f"https://x/{pid}", "channels": [], "wiki_status": "live",
+    }  # fmt: skip
+
+
+GOLD = [
+    ("Alpha", "Beta", "Career", "Alpha and Beta collabed.", "hung_out"),
+    ("Alpha", "Beta", "Career", "Alpha sued Beta.", "feud"),
+    ("Alpha", "Cee", "Career", "Alpha saw Cee.", "mention"),
+]
+
+
+def setup(tmp_path, accuracy_ok=True):
+    data_dir = tmp_path / "data"
+    write_snapshot([rec(1, "Alpha"), rec(2, "Beta"), rec(3, "Cee")], data_dir / "raw", "test")
+    pages = [
+        Page(1, 0, "Alpha", False, "", "== Career ==\nAlpha and [[Beta]] collabed on videos.\n\nAlpha was inspired by [[Cee]]."),
+        Page(2, 0, "Beta", False, "", "== Career ==\nBeta feuded with [[Alpha]]."),
+        Page(3, 0, "Cee", False, "", "Nothing."),
+    ]  # fmt: skip
+    cfg = load_config()
+    mentions = collect(pages, {"Alpha": "fandom_1", "Beta": "fandom_2", "Cee": "fandom_3"}, cfg)
+    testset = tmp_path / "labels.yaml"
+    testset.write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "src": "fandom_1", "dst": "fandom_2", "src_title": a, "dst_title": b,
+                    "section": sec, "sentence": s, "label": lab, "url": "u",
+                }
+                for a, b, sec, s, lab in GOLD
+            ]
+        ),
+        encoding="utf-8",
+    )  # fmt: skip
+    gold_pred = {m.sentence: lab for m, lab in C.load_testset(testset)}
+    table = {m.sentence: ("hung_out" if "collab" in m.sentence else "mention") for m in mentions}
+    for m in mentions:
+        if "feuded" in m.sentence:
+            table[m.sentence] = "feud"
+    table.update({s: lab if accuracy_ok else "mention" for s, lab in gold_pred.items()})
+    if not accuracy_ok:
+        table["Alpha sued Beta."] = "hung_out"
+        table["Alpha and Beta collabed."] = "mention"
+    return data_dir, pages, testset, table
+
+
+class Factory:
+    def __init__(self, table):
+        self.table, self.created, self.seen = table, 0, []
+
+    def __call__(self, model):
+        self.created += 1
+
+        def labeller(ms):
+            self.seen += [m.sentence for m in ms]
+            return [self.table[m.sentence] for m in ms]
+
+        return labeller
+
+
+def do_run(monkeypatch, tmp_path, data_dir, pages, testset, factory, dump="d1", cfg=None):
+    monkeypatch.setattr(C, "iter_pages", lambda xml: iter(pages))
+    monkeypatch.setattr(C, "_log_mlflow", lambda report, data_dir, log: None)
+    return C.run(
+        data_dir, tmp_path / "x.xml", dump, cfg or loose_cfg(), factory, testset, log=lambda s: None
+    )
+
+
+def loose_cfg():
+    c = load_config()
+    return Config(c.drama, c.not_content, c.hubs, c.model, c.prompt_version, 0.6, 1)
+
+
+def test_load_testset(tmp_path):
+    _, _, testset, _ = setup(tmp_path)
+    items = C.load_testset(testset)
+    assert len(items) == 3 and isinstance(items[0][0], Mention) and items[0][1] == "hung_out"
+
+
+def test_run_writes_current_and_report(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    out = do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table))
+    assert out["passed"] is True
+    cur = json.loads((data_dir / "connections" / "current.json").read_text(encoding="utf-8"))
+    assert set(cur) == {"dump", "snapshot_sha256", "model", "prompt_version", "eval", "edges"}
+    assert cur["dump"] == "d1" and set(cur["eval"]) == {"accuracy", "feud_leak"}
+    (e,) = cur["edges"]
+    assert (e["a"], e["b"], e["hung_out"], e["mutual"]) == ("fandom_1", "fandom_2", 1, False)
+    assert [r["label"] for r in e["reasons"]] == ["hung_out", "feud"]
+    run_dir = data_dir / "runs" / "connections-d1"
+    assert (run_dir / "report.json").exists() and (run_dir / "report.md").exists()
+    md = (run_dir / "report.md").read_text(encoding="utf-8")
+    assert "Alpha" in md and "accuracy" in md.lower()
+
+
+def test_run_skips_when_inputs_unchanged(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table))
+    again = Factory(table)
+    assert do_run(monkeypatch, tmp_path, data_dir, pages, testset, again) == {"skipped": True}
+    assert again.created == 0
+
+
+def test_failed_check_keeps_last_good(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path, accuracy_ok=False)
+    cur = data_dir / "connections" / "current.json"
+    cur.parent.mkdir(parents=True)
+    cur.write_bytes(b'{"old": true}\n')
+    cfg = load_config()  # real bar: 0.90
+    out = do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table), cfg=cfg)
+    assert out["passed"] is False
+    assert cur.read_bytes() == b'{"old": true}\n'
+    report = json.loads((data_dir / "runs" / "connections-d1" / "report.json").read_text())
+    assert report["passed"] is False
+
+
+def test_eval_score_cached(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    first = Factory(table)
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, first, dump="d1")
+    assert "Alpha sued Beta." in first.seen
+    second = Factory(table)
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, second, dump="d2")
+    assert second.seen == [] and second.created == 0  # nothing new to score or label
+    assert (data_dir / "connections" / "eval.json").exists()
+
+
+def test_output_byte_identical(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table))
+    cur = data_dir / "connections" / "current.json"
+    before = cur.read_bytes()
+    cur.unlink()
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table))
+    assert cur.read_bytes() == before
+    assert before.endswith(b"\n")
+
+
+def test_main_no_dump_exits_1(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(
+        "pipeline.config.load_settings", lambda: type("S", (), {"data_dir": tmp_path})()
+    )
+    assert C.main([]) == 1
+    assert "no dump found" in capsys.readouterr().err
+
+
+def test_mention_key_used_by_default(tmp_path):
+    cfg = load_config()
+    m = M("a", "b")
+    assert C.default_key(cfg)(m) == mention_key(cfg.model, cfg.prompt_version, m)

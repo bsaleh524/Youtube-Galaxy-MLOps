@@ -4,7 +4,7 @@
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate approve-layout champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump record-changes publish-changes needs-publish refresh test-dag
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump connections record-changes publish-changes needs-publish refresh test-dag
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -19,6 +19,9 @@ fetch-dump:  ## check for a new Wikitubia dump; download it if new (data/dumps/)
 
 import-dump: ## turn the newest dump into a new raw snapshot (keeps deleted creators, marked)
 	$(PY) pipeline.import_dump
+
+connections: ## label creator-page mentions with the local AI, check quality, write data/connections/current.json
+	$(PY) pipeline.connections
 
 record-changes: ## add this week's Data changes entry (newest unrecorded import, or "no changes") to data/changes.json
 	$(PY) pipeline.changes $(if $(DATE),--date $(DATE))
