@@ -15,7 +15,9 @@ unchanged keep their cluster; new or edited creators go to the nearest centroid;
 creators are dropped. The layout is re-fitted with t-SNE for all current creators: warm from the
 previous positions (a new creator starts at the mean of its 10 nearest existing creators), or cold
 on the first switch from a UMAP model or when fewer than 11 creators are shared. It is then
-aligned to the previous layout (Procrustes on shared ids).
+aligned to the previous layout (rotation and shift on shared ids, no rescaling: t-SNE keeps its
+native scale). `--cold-layout` forces the cold path on a t-SNE model, to re-lay out without
+re-clustering (new lineage, so the gate's review hold applies).
 Neighbours and centroids are recomputed. Keys, names and colours are never touched. When the
 share of creators assigned to a cluster by assign since the last fit exceeds DRIFT_RECOMMEND it logs
 "re-cluster recommended" but still succeeds. The report goes to data/runs/<run_id>/assign_report.json.
@@ -53,7 +55,7 @@ def _align(new: np.ndarray, old_model: GalaxyModel, attr: str, ids: list[str]) -
         return new, 0
     idx_new, idx_old = map(np.array, zip(*pairs, strict=True))
     old = getattr(old_model, attr)
-    return clusterlib.procrustes_align(new, old, idx_new, idx_old), len(pairs)
+    return clusterlib.procrustes_align(new, old, idx_new, idx_old, scale=False), len(pairs)
 
 
 def fit(
@@ -161,6 +163,7 @@ def assign(
     run_id: str,
     n_neighbors: int = N_NEIGHBORS,
     layouter: Layouter | None = None,
+    force_cold: bool = False,
 ) -> tuple[GalaxyModel, dict]:
     """Place the current creators into the existing clusters without changing cluster identity.
 
@@ -191,7 +194,7 @@ def assign(
 
     layouter = layouter or TsneLayouter(SEED)
     shared = sum(1 for rid in ids if rid in old)
-    cold = (
+    cold = force_cold or (
         model.meta.get("layout", {}).get("method") != "tsne"
         or shared < layout_mod.START_NEIGHBOURS + 1
     )
@@ -257,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id", default=datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
     ap.add_argument("--fresh-names", action="store_true",
                     help="fit mode: name clusters from the seed labels again instead of carrying old names")
+    ap.add_argument("--cold-layout", action="store_true",
+                    help="assign mode: re-lay out all creators cold (new lineage, owner review hold), keep clusters")
     ap.add_argument("--no-save", action="store_true", help="write the model under the run dir only")
     a = ap.parse_args(argv)
     settings = load_settings()
@@ -270,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.mode == "assign":
         if prev is None:
             ap.error(f"no model at {live}; run `--mode fit` first")
-        model, report = assign(X, ids, rows["hashes"], prev, rows["embeddings_sha256"], a.run_id)
+        model, report = assign(X, ids, rows["hashes"], prev, rows["embeddings_sha256"], a.run_id,
+                              force_cold=a.cold_layout)
         run_dir.mkdir(parents=True, exist_ok=True)
         save_model(model, live)
         report["model_dir"] = str(live)

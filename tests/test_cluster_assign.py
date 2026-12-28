@@ -65,9 +65,9 @@ def tsne_model():
     return model, X, ids, hashes
 
 
-def run(model, X, ids, hashes, layouter=None):
+def run(model, X, ids, hashes, layouter=None, **kw):
     return assign(X, ids, hashes, model, embeddings_sha256="new", run_id="a1", n_neighbors=5,
-                  layouter=layouter or PcaLayouter())
+                  layouter=layouter or PcaLayouter(), **kw)
 
 
 def rows(model):
@@ -248,8 +248,10 @@ def test_warm_result_aligned_to_previous():
     model, X, ids, hashes = tsne_model()
     out, _ = run(model, X, ids, hashes, Spin())
     assert out.xy2.dtype == np.float32 and out.xyz3.dtype == np.float32
-    assert np.allclose(out.xy2, model.xy2, atol=1e-4)
-    assert np.allclose(out.xyz3, model.xyz3, atol=1e-4)
+    # rotated back onto the previous layout, but the layouter's scale (x3) is kept
+    c2, c3 = model.xy2.mean(0), model.xyz3.mean(0)
+    assert np.allclose(out.xy2 - out.xy2.mean(0), (model.xy2 - c2) * 3, atol=1e-4)
+    assert np.allclose(out.xyz3 - out.xyz3.mean(0), (model.xyz3 - c3) * 3, atol=1e-4)
 
 
 def test_too_few_shared_falls_back_to_cold():
@@ -260,3 +262,45 @@ def test_too_few_shared_falls_back_to_cold():
     out, report = run(model, X, new_ids, hashes[:5] + [f"n{i}" for i in range(N - 5)], lay)
     assert report["layout"] == "cold" and lay.warm_calls == []
     assert out.meta["layout"] == to_meta("a1", True)
+
+
+def test_force_cold_goes_cold_on_a_tsne_model():
+    model, X, ids, hashes = tsne_model()
+    lay = PcaLayouter()
+    out, report = run(model, X, ids, hashes, lay, force_cold=True)
+    assert report["layout"] == "cold" and lay.warm_calls == [] and len(lay.cold_calls) == 2
+    assert out.meta["layout"] == to_meta("a1", True)
+    assert out.meta["cluster_keys"] == model.meta["cluster_keys"]
+
+
+def test_warm_refit_after_switch_from_tiny_scale_model_barely_moves():
+    """The switch must keep t-SNE's native scale, or every warm refit starts from shrunken
+    positions, re-expands and never settles."""
+    from pipeline.layout import TsneLayouter
+    from pipeline.layout_check import movement
+
+    rng = np.random.default_rng(0)
+    centres = rng.normal(size=(4, 16)) * 3
+    X = unit(np.vstack([c + rng.normal(size=(40, 16)) for c in centres]))
+    n = len(X)
+    ids = [f"f{i}" for i in range(n)]
+    hashes = [f"h{i}" for i in range(n)]
+    cent = unit(np.vstack([X[i * 40:(i + 1) * 40].mean(0) for i in range(4)]))
+    model = GalaxyModel(
+        meta={"k": 4, "seed": 42, "fit_run_id": "f", "cluster_keys": list("abcd"),
+              "embedding_model": "m", "embeddings_sha256": "old", "silhouette": 0.5, "umap": {}},
+        centroids=cent, ids=ids, hashes=hashes, labels=np.repeat(np.arange(4, dtype=np.int32), 40),
+        xy2=(rng.normal(size=(n, 2)) * 0.05).astype(np.float32),
+        xyz3=(rng.normal(size=(n, 3)) * 0.05).astype(np.float32),
+        neighbors=clusterlib.top_neighbors(X, 5),
+    )
+    lay = TsneLayouter(perplexity=10, n_jobs=1)
+
+    def go(m):
+        return assign(X, ids, hashes, m, embeddings_sha256="new", run_id="r", n_neighbors=5, layouter=lay)
+
+    cold, rep1 = go(model)
+    warm, rep2 = go(cold)
+    assert rep1["layout"] == "cold" and rep2["layout"] == "warm"
+    mv = movement(warm.ids, warm.xy2, cold.ids, cold.xy2)
+    assert mv["p95"] < 0.03, mv

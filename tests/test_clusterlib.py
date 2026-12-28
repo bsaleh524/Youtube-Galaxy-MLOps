@@ -114,3 +114,17 @@ def test_fit_kmeans_rejects_bad_k(bad_k):
     X, _ = blobs()
     with pytest.raises(ValueError):
         fit_kmeans(X, bad_k)
+
+
+def test_procrustes_without_scale_is_rigid():
+    rng = np.random.default_rng(3)
+    old = rng.normal(size=(60, 2))
+    theta = 1.1
+    R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+    new = 4.0 * old @ R + np.array([5.0, 2.0])
+    aligned = procrustes_align(new, old, scale=False)
+    d_new = np.linalg.norm(new[:, None] - new[None], axis=-1)
+    d_out = np.linalg.norm(aligned[:, None] - aligned[None], axis=-1)
+    assert np.allclose(d_new, d_out, atol=1e-9)  # no rescale
+    # orientation matches the scaled copy: same direction once the scale is divided out
+    assert np.allclose(aligned / 4.0 - (aligned / 4.0).mean(0), old - old.mean(0), atol=1e-6)
