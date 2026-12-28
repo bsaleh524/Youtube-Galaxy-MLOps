@@ -12,7 +12,7 @@ pipeline = [
     "sentence-transformers>=3.0",
     "torch>=2.2",
     "scikit-learn>=1.4",
-    "umap-learn>=0.5.6",
+    "openTSNE==1.0.4",
     "numpy>=1.26",
     "pandas>=2.0",
     "pyarrow>=14.0",
@@ -31,8 +31,9 @@ dev = [
     "ruff>=0.4",
 ]
 # Lightweight group for CI: pure-logic tests only, no torch.
-# Rule: modules import torch / sentence-transformers / umap / mlflow lazily inside functions.
+# Rule: modules import torch / sentence-transformers / openTSNE / mlflow lazily inside functions.
 ci = [
+    "openTSNE==1.0.4",
     "numpy>=1.26",
     "scikit-learn>=1.4",
     "pyyaml>=6.0",
