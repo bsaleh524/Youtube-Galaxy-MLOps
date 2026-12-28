@@ -52,14 +52,21 @@ Lay out every creator with t-SNE, in 2D and 3D, and keep the layout fresh with a
 - **Fit mode** (`make recluster`, and the first switch): cold t-SNE with openTSNE's default initialisation and schedule, aligned to the previous layout for orientation when one exists.
 - **The first switch:** when the saved model's layout isn't t-SNE (a new `layout` block in `model.json` records the method and parameters), the weekly run does one cold fit for the layout only. Clusters, keys, names and colours stay untouched. After that, every week is a warm refit.
 - **Stability check:** each run reports how far the shared creators moved after alignment, as a share of the map's width: median, 95th percentile and maximum, for 2D and 3D.
+  - **Baseline:** movement is measured against the layout of the **live published build**, not against `galaxy.prev`. A run that failed the gate can't then become the next week's baseline, so small moves can't add up unnoticed. *(Claude's call.)*
   - **Gate:** the gate fails if the 2D 95th percentile exceeds **3%**. The spike measured 0.7% for a simulated week with 1% new creators. *(Claude's call; the owner can change the number.)*
-  - **Exception:** the first switch and fit mode skip this check, since the map is meant to change there.
+  - **On failure:** the whole week's publish is blocked, and the run fails loudly, as any gate failure has since Plan 6. Nothing is rolled back or retried automatically. The owner looks, then either publishes with `--no-gate` or leaves it. *(Claude's call.)*
+  - **Exception:** cold layouts skip this check, since the map is meant to change there. The review hold below covers them.
+- **Review hold for cold layouts (owner's choice):** a cold layout reshuffles every dot. That covers the first switch from UMAP and any `make recluster`.
+  - **Marking:** the model records that its layout is a cold fit waiting for review.
+  - **Gate check:** while that mark is set, the gate fails with a clear "layout waiting for owner review" reason, so the Sunday job can't publish it.
+  - **Approval:** the owner previews it locally, then runs `make approve-layout`, which clears the mark. The next run, or a manual `make publish`, then publishes normally.
+  - **No accidental approval:** warm weekly refits never set the mark, and nothing else clears it.
 - **Drift wording:** layout drift no longer exists. The existing `drift_share` / "re-cluster recommended" message stays, because it's about cluster assignment, and it now says so (ties to #18).
 - **Runtime budget:** time isn't a concern (owner: "It's ok if it takes time"). The spike measured, on the owner's Mac:
   - 2D warm, 250 iterations: about 40 s;
   - 3D cold: about 210 s;
   - 3D warm, 500 iterations: about 130 s.
-- **Owner checkpoint:** before the first t-SNE publish, the owner looks at the local preview in 2D and 3D. Dot size and opacity may need tuning, because t-SNE spreads creators evenly instead of in dense blobs.
+- **Owner checkpoint:** the first switch goes through the review hold. The owner looks at the local preview in 2D and 3D before `make approve-layout`. Dot size and opacity may need tuning, because t-SNE spreads creators evenly instead of in dense blobs.
 
 ## Left to the builder
 
@@ -68,7 +75,8 @@ Lay out every creator with t-SNE, in 2D and 3D, and keep the layout fresh with a
 - Tests:
   - small synthetic data for the warm-start positions of new creators;
   - alignment;
-  - the movement report and the gate's 3% check;
+  - the movement report and the gate's 3% check, measured against the live build;
+  - the review hold: a cold layout fails the gate until `make approve-layout`, and a warm refit never sets the mark;
   - the first-switch path (an old UMAP model triggers one cold layout fit and keeps its clusters and names);
   - saving and loading a model without the pickles.
 
