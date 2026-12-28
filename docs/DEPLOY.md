@@ -159,8 +159,9 @@ The chat panel on the map calls a free Cloudflare Worker, `galaxy-chat`. It hold
 
 **What visitors might see**
 - **"Search is resting for today":** the Workers AI free daily quota is used up. Name questions ("channels like X") still work because they don't use AI. The quota resets daily (00:00 UTC).
-- **"Too many questions at once":** the rate limit was hit, 10 per minute per visitor and 300 per minute overall. Cloudflare counts these per data centre. In practice (issue #9) the limit has not been seen to trigger yet.
-- **"Search is unavailable right now":** the Worker is down or slow (more than 10 s). The map itself keeps working.
+- **"Too many questions at once":** the rate limit was hit, 10 per minute per visitor and 300 per minute overall. The limits are approximate. Cloudflare counts per data centre and per Worker instance, so bursts get through (issue #9, closed as accepted). A refused request still counts toward the 100,000 requests per day.
+- **"Search can't be reached right now":** chat can't be reached. Either the Worker is down or slow (more than 10 s), or Cloudflare's daily cap of 100,000 Worker requests is used up. The cap resets at 00:00 UTC. The browser can't tell these apart. The map keeps working.
+- **"Search is unavailable right now":** the Worker answered with any other error. The map keeps working.
 
 **Rolling back the Worker.** In `worker/`, `npx wrangler deployments list` shows recent versions, and `npx wrangler rollback` restores the previous one. After a site rollback (`make rollback VERSION=…`), also run `uv run python -m pipeline.publish worker --version <VERSION>`, so the Worker serves the same data.
 
