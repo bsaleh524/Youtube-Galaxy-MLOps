@@ -9,3 +9,6 @@ count_ratio: 0.9
 # agreement_min: the two-stage search must find at least this share of the exact top 8
 # (baseline 0.784 minus 0.05, rounded down to 0.05).
 agreement_min: 0.70
+# layout_move_p95_max: a build on the same layout lineage as the live build may move the
+# 95th-percentile creator at most this share of the map width (the spike measured 0.7%).
+layout_move_p95_max: 0.03
