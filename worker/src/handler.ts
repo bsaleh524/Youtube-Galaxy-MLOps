@@ -69,9 +69,13 @@ async function chat(
 export function createHandler(getIndex: IndexSource, deps: HandlerDeps = {}): ExportedHandler<Env> {
   const makeEmbed = deps.embed ?? aiEmbed;
   const local = new WindowLimiter(10, 60_000); // same as PER_IP in wrangler.jsonc
+  let served = 0; // requests this isolate has handled, on any route
   return {
     async fetch(req: Request, env: Env): Promise<Response> {
+      served++;
       const url = new URL(req.url);
+      // Issue #1: lets slow-CPU requests be told apart as an isolate's first ones (startup vs GC). Holds nothing personal.
+      if (url.pathname === "/api/chat" && req.method === "POST") console.log({ isolate_req: served });
       if (url.pathname === "/api/chat") return chat(req, env, getIndex, makeEmbed, local);
       if (req.method === "GET" && url.pathname === "/health") {
         let version: string | null = null;
