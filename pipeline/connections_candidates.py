@@ -81,7 +81,7 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
 
 
 def normalize_title(t: str) -> str:
-    t = " ".join(t.replace("_", " ").split("#")[0].split())
+    t = " ".join(t.replace("_", " ").split("#")[0].split()).lstrip(": ")
     return t[:1].upper() + t[1:]
 
 
@@ -109,8 +109,13 @@ def _clean_wikitext(wikitext: str) -> str:
     for tag in code.filter_tags(recursive=True):
         if str(tag.tag).strip().casefold() in DROP_TAGS:
             _remove(code, tag)
-    for node in code.filter_templates(recursive=False) + code.filter_comments():
+    for node in code.filter_templates(recursive=True) + code.filter_comments():
         _remove(code, node)
+    while True:  # unwrap remaining HTML tags (span, small, center, br ...), keeping contents
+        tags = [t for t in code.filter_tags(recursive=True) if not t.wiki_markup]
+        if not tags:
+            break
+        code.replace(tags[0], str(tags[0].contents) if tags[0].contents else " ")
     return str(code)
 
 

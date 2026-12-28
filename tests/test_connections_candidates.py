@@ -120,3 +120,19 @@ def test_collect_is_sorted_and_deterministic():
     a = collect(pages, LIVE, CFG)
     assert a == collect(list(reversed(pages)), LIVE, CFG)
     assert a == sorted(a, key=lambda m: (m.src, m.dst, m.section, m.sentence))
+
+
+def test_links_inside_html_tags_are_kept_and_markup_removed():
+    txt = (
+        "He met <span>[[A]]</span> and <small>[[B]]{{c|x}}</small> and <center>[[D]]</center>"
+        "<br/>[[:C]]."
+    )
+    got = links(txt)
+    assert [t for t, _, _ in got] == ["A", "B", "D", ":C"]
+    assert all("<" not in s and ">" not in s and "[[" not in s for _, _, s in got)
+    assert got[0][2] == "He met A and B and D C."
+
+
+def test_leading_colon_link_resolves():
+    assert normalize_title(":Foo_bar") == "Foo bar"
+    assert title_index({"Foo": "fandom_1"}, {})(":foo") == "fandom_1"
