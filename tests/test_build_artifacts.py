@@ -268,3 +268,12 @@ def test_manifest_counts_removed(tmp_path, built):
     out = _build_with(tmp_path, built, {"fandom_103": {"wiki_status": "deleted"}})
     assert load(out, "manifest.json")["removed"] == 1
     assert load(built[0], "manifest.json")["removed"] == 0
+
+
+def test_manifest_records_layout(tmp_path, built):
+    out, records, X, model = built
+    assert load(out, "manifest.json")["layout"] is None
+    layout = {"method": "tsne", "perplexity": 30, "metric": "cosine", "lineage": "L1", "cold": True}
+    model.meta["layout"] = layout
+    out2 = build(records, X, model, {}, tmp_path / "lay", "20261118-000003-abcdef12")
+    assert load(out2, "manifest.json")["layout"] == layout

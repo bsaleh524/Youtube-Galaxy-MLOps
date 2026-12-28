@@ -240,6 +240,7 @@ def build(
             "removed": len(removed),
             "clusters": sum(c["size"] > 0 for c in clusters),
             "embedding_model": model.meta["embedding_model"],
+            "layout": model.meta.get("layout"),
             "metrics": {
                 "silhouette": model.meta.get("silhouette"),
                 "sizes": clusterlib.size_stats(labels, k),
