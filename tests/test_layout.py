@@ -80,6 +80,16 @@ def test_warm_from_converged_moves_little():
     assert np.median(move) < 0.02 * np.ptp(cold, 0).max()
 
 
+def test_warm_emits_no_init_warning(caplog):
+    X, _ = _blobs()
+    lay = _layouter()
+    cold = lay.cold(X, 2)
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        lay.warm(X, cold, 2)
+    assert "Standard deviation of embedding" not in caplog.text
+
+
 def test_to_meta():
     assert layout.to_meta("r1", True) == {
         "method": "tsne", "perplexity": 30, "metric": "cosine", "lineage": "r1", "cold": True,

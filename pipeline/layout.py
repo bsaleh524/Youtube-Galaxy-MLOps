@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from contextlib import contextmanager
 from typing import Protocol
 
 import numpy as np
@@ -9,6 +11,25 @@ import numpy as np
 TSNE_PARAMS = {"perplexity": 30, "metric": "cosine"}
 WARM_ITERS = {2: 250, 3: 250}
 START_NEIGHBOURS = 10
+
+
+@contextmanager
+def _quiet_init_warning():
+    """Drop openTSNE's high-variance init warning (a logging record, not warnings.warn).
+
+    We intentionally warm-start from last week's converged, full-scale positions; the spike
+    showed this keeps movement tiny.
+    """
+    log = logging.getLogger("openTSNE.tsne")
+
+    def keep(record: logging.LogRecord) -> bool:
+        return "Standard deviation of embedding" not in record.getMessage()
+
+    log.addFilter(keep)
+    try:
+        yield
+    finally:
+        log.removeFilter(keep)
 
 
 class Layouter(Protocol):
@@ -41,13 +62,14 @@ class TsneLayouter:
         return self._fit(X, n_components, initialization="pca")
 
     def warm(self, X: np.ndarray, init: np.ndarray, n_components: int) -> np.ndarray:
-        return self._fit(
-            X,
-            n_components,
-            initialization=np.asarray(init, dtype=np.float32),
-            early_exaggeration_iter=0,
-            n_iter=WARM_ITERS[n_components],
-        )
+        with _quiet_init_warning():
+            return self._fit(
+                X,
+                n_components,
+                initialization=np.asarray(init, dtype=np.float32),
+                early_exaggeration_iter=0,
+                n_iter=WARM_ITERS[n_components],
+            )
 
 
 def start_positions(
