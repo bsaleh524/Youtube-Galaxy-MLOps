@@ -107,6 +107,16 @@ describe("createLoader", () => {
     await expect(createLoader(bad.fn, "/g/", "v1").connections()).rejects.toThrow(DataError);
   });
 
+  it("maps a 404 to {} for concurrent first calls and memoises it", async () => {
+    const { fn, calls } = fakeFetch({});
+    const loader = createLoader(fn, "/g/", "v1");
+    const [a, b] = await Promise.all([loader.connections(), loader.connections()]);
+    expect(a).toEqual({});
+    expect(b).toEqual({});
+    await loader.connections();
+    expect(calls.length).toBe(1);
+  });
+
   it("turns a network error into a DataError", async () => {
     const { fn } = fakeFetch({ "/g/data/v1/neighbors.json": new TypeError("offline") });
     await expect(createLoader(fn, "/g/", "v1").neighbors()).rejects.toThrow(DataError);

@@ -172,10 +172,14 @@ export interface Loader {
 export function createLoader(fetchFn: typeof fetch, base: string, version: string): Loader {
   const p = paths(base, version);
   const cache = new Map<string, Promise<unknown>>();
-  function once<T>(url: string): Promise<T> {
+  /** `recover` may turn an error into a value; the cached promise is the recovered one. */
+  function once<T>(url: string, recover?: (e: unknown) => T): Promise<T> {
     let pr = cache.get(url) as Promise<T> | undefined;
     if (!pr) {
-      pr = getJson<T>(fetchFn, url);
+      pr = getJson<T>(fetchFn, url).catch((e) => {
+        if (recover) return recover(e);
+        throw e;
+      });
       cache.set(url, pr);
       pr.catch(() => cache.delete(url));
     }
@@ -183,21 +187,12 @@ export function createLoader(fetchFn: typeof fetch, base: string, version: strin
   }
   return {
     neighbors: () => once(p.neighbors),
-    connections: () => {
-      // A 404 (older build) is memoised as {}; other failures are forgotten by once() and retried.
-      let pr = cache.get(p.connections) as Promise<Record<string, string[]>> | undefined;
-      if (!pr) {
-        pr = once<Record<string, string[]>>(p.connections).catch((e) => {
-          if (e instanceof DataError && e.status === 404) {
-            const empty = Promise.resolve({} as Record<string, string[]>);
-            cache.set(p.connections, empty);
-            return empty;
-          }
-          throw e;
-        });
-      }
-      return pr;
-    },
+    // A 404 (older build without the file) is memoised as {}; other failures are forgotten and retried.
+    connections: () =>
+      once<Record<string, string[]>>(p.connections, (e) => {
+        if (e instanceof DataError && e.status === 404) return {};
+        throw e;
+      }),
     details: (key) => once(p.details(key)),
   };
 }
