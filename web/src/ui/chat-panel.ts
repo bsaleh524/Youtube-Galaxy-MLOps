@@ -7,7 +7,7 @@ export const HINT =
 const MESSAGES: Record<string, string> = {
   resting: "Search is resting for today (free quota used up). Try again tomorrow, or search by name above.",
   rate_limited: "Too many questions at once. Wait a minute and try again.",
-  offline: "Search is unavailable right now.",
+  offline: "Search can't be reached right now. It may be resting for today: try again later, or search by name above.",
   error: "Search is unavailable right now.",
   forbidden: "Search is unavailable right now.",
   unavailable: "Answers are coming soon.",

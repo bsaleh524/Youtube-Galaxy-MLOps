@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AiQuotaError, type Embed } from "../src/chat";
 import type { Env } from "../src/env";
 import { readRecord } from "../src/format";
@@ -39,10 +39,11 @@ async function setup(opts: { throws?: Error; extraEnv?: Partial<Env> } = {}) {
   };
   const h = createHandler(getIndex, { embed: () => fake });
   const e = { ...baseEnv, ...opts.extraEnv } as Env;
-  const send = async (init: { method?: string; origin?: string | null; body?: unknown; raw?: string; path?: string }) => {
+  const send = async (init: { method?: string; origin?: string | null; body?: unknown; raw?: string; path?: string; ip?: string }) => {
     const headers: Record<string, string> = { "content-type": "application/json" };
     const origin = init.origin === undefined ? SITE : init.origin;
     if (origin) headers.Origin = origin;
+    if (init.ip) headers["CF-Connecting-IP"] = init.ip;
     const method = init.method ?? "POST";
     const req = new Request(`http://w${init.path ?? "/api/chat"}`, {
       method,
@@ -219,5 +220,43 @@ describe("other routes", () => {
     const { send } = await setup();
     const { body } = await send({ method: "GET", path: "/health" });
     expect(body).toEqual({ ok: true, index_version: "fixture-1" });
+  });
+});
+
+describe("request log", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const IP = "203.0.113.77";
+  const QUESTION = "secret question text";
+
+  it("logs only the isolate request number", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { send } = await setup();
+    await send({ body: { question: QUESTION }, ip: IP });
+    await send({ body: { question: QUESTION }, ip: IP });
+    expect(spy).toHaveBeenNthCalledWith(1, { isolate_req: 1 });
+    expect(spy).toHaveBeenNthCalledWith(2, { isolate_req: 2 });
+    const logged = JSON.stringify(spy.mock.calls);
+    expect(logged).not.toContain(QUESTION);
+    expect(logged).not.toContain(IP);
+  });
+
+  it("counts other routes but logs only chat", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { send } = await setup();
+    await send({ method: "GET", path: "/health" });
+    await send({ body: { question: QUESTION }, ip: IP });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ isolate_req: 2 });
+  });
+
+  it("logs refused requests too", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const no = { limit: async () => ({ success: false }) } as unknown as RateLimit;
+    const { send } = await setup({ extraEnv: { PER_IP: no } });
+    const { res } = await send({ body: { question: QUESTION }, ip: IP });
+    expect(res.status).toBe(429);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ isolate_req: 1 });
+    expect(JSON.stringify(spy.mock.calls)).not.toContain(IP);
   });
 });

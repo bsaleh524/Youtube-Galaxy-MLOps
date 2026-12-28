@@ -127,7 +127,7 @@ describe("chat panel", () => {
     const cases: [ChatResult, string][] = [
       [{ status: "resting" }, "Search is resting for today (free quota used up). Try again tomorrow, or search by name above."],
       [{ status: "rate_limited", retry_after: 60 }, "Too many questions at once. Wait a minute and try again."],
-      [{ status: "offline" }, "Search is unavailable right now."],
+      [{ status: "offline" }, "Search can't be reached right now. It may be resting for today: try again later, or search by name above."],
       [{ status: "error" }, "Search is unavailable right now."],
       [{ status: "bad_request", error: "too_long" }, "Keep it under 300 characters."],
       [{ status: "unavailable" }, "Answers are coming soon."],
