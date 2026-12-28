@@ -1,4 +1,4 @@
-"""Weekly refresh: fetch the Wikitubia dump, import it, run the pipeline, record the
+"""Weekly refresh: fetch the Wikitubia dump, import it, label connections, run the pipeline, record the
 Data changes entry, then publish. Thin on purpose: every step is a `make` target.
 
 Imports only Airflow and the standard library (Airflow has its own venv).
@@ -37,6 +37,8 @@ with DAG(
 ) as dag:
     fetch_dump = _make("fetch_dump", "fetch-dump")
     import_dump = _make("import_dump", "import-dump")
+    # Labels creator-page mentions with the local AI (slow on a big import); resumable, so a retry is cheap.
+    connections = _make("connections", "connections", execution_timeout=timedelta(hours=12))
     # A failing quality gate exits non-zero, which stops the run (no changes entry, no publish).
     # A rerun from the same inputs fails again (it never "skips" a failed build).
     # One retry as a backstop for a flaky step (embeddings are cached, so a retry is cheap).
@@ -44,4 +46,4 @@ with DAG(
     record_changes = _make("record_changes", "record-changes")
     publish = BashOperator(task_id="publish", bash_command=PUBLISH_CMD, cwd=REPO)
 
-    fetch_dump >> import_dump >> pipeline >> record_changes >> publish
+    fetch_dump >> import_dump >> connections >> pipeline >> record_changes >> publish

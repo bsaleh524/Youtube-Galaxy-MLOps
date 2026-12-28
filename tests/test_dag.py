@@ -41,7 +41,7 @@ def test_schedule_and_flags(dag):
 
 
 def test_task_order(dag):
-    order = ["fetch_dump", "import_dump", "pipeline", "record_changes", "publish"]
+    order = ["fetch_dump", "import_dump", "connections", "pipeline", "record_changes", "publish"]
     assert set(dag.task_ids) == set(order)
     for up, down in itertools.pairwise(order):
         assert down in dag.get_task(up).downstream_task_ids
@@ -95,3 +95,9 @@ def test_pipeline_task_retries_once(dag):
 
     task = dag.get_task("pipeline")
     assert task.retries == 1 and task.retry_delay == timedelta(minutes=5)
+
+
+def test_connections_task_timeout(dag):
+    from datetime import timedelta
+
+    assert dag.get_task("connections").execution_timeout == timedelta(hours=12)

@@ -1,6 +1,6 @@
 # YouTube Galaxy — local commands. See README.md.
 # Flow: pipeline (embed -> cluster -> build -> eval -> gate) -> publish (refuses without a passing gate).
-# Weekly: `make refresh` = fetch-dump import-dump pipeline record-changes (the Sunday DAG adds the publish step).
+# Weekly: `make refresh` = fetch-dump import-dump connections pipeline record-changes (the Sunday DAG adds the publish step).
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate approve-layout champion pipeline \
@@ -69,8 +69,8 @@ champion:    ## mark an already-live, evaluated build as the MLflow champion (VE
 pipeline:    ## embed -> cluster -> build -> eval -> gate; skips if nothing changed (FORCE=1 to rebuild)
 	$(PY) pipeline.run $(if $(FORCE),--force)
 
-refresh:     ## the weekly refresh, locally: fetch-dump, import-dump, pipeline, record-changes (publish is separate)
-	$(MAKE) fetch-dump import-dump pipeline record-changes
+refresh:     ## the weekly refresh, locally: fetch-dump, import-dump, connections, pipeline, record-changes (publish is separate)
+	$(MAKE) fetch-dump import-dump connections pipeline record-changes
 
 test-dag:    ## test the Airflow DAG inside the Airflow venv
 	.venv-airflow/bin/python -m pytest tests/test_dag.py
