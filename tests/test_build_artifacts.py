@@ -39,7 +39,7 @@ def built(tmp_path):
         centroids=centroids.astype(np.float32), ids=ids, hashes=["h"] * len(ids), labels=labels,
         xy2=rng.normal(size=(len(ids), 2)).astype(np.float32),
         xyz3=rng.normal(size=(len(ids), 3)).astype(np.float32),
-        neighbors=clusterlib.top_neighbors(X, 5), reducer2d=None, reducer3d=None, registry=registry,
+        neighbors=clusterlib.top_neighbors(X, 5), registry=registry,
     )
     out = build(records, X, model, {"c002": "Owner Named"}, tmp_path, "20261118-000000-abcdef12")
     return out, records, X, model
@@ -268,3 +268,12 @@ def test_manifest_counts_removed(tmp_path, built):
     out = _build_with(tmp_path, built, {"fandom_103": {"wiki_status": "deleted"}})
     assert load(out, "manifest.json")["removed"] == 1
     assert load(built[0], "manifest.json")["removed"] == 0
+
+
+def test_manifest_records_layout(tmp_path, built):
+    out, records, X, model = built
+    assert load(out, "manifest.json")["layout"] is None
+    layout = {"method": "tsne", "perplexity": 30, "metric": "cosine", "lineage": "L1", "cold": True}
+    model.meta["layout"] = layout
+    out2 = build(records, X, model, {}, tmp_path / "lay", "20261118-000003-abcdef12")
+    assert load(out2, "manifest.json")["layout"] == layout

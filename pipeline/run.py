@@ -66,7 +66,7 @@ STEP_MODULES = ["embed", "cluster", "build_artifacts", "evaluate", "gate"]
 def subprocess_steps(runner=subprocess.run) -> list[Step]:
     """One step per module, each in its own Python process.
 
-    Torch (embed) and numba/umap (cluster) crash with a segfault when they share a process,
+    Torch (embed) and numba (cluster) crash with a segfault when they share a process,
     so no step may run in the same process as another. `runner` is injectable for tests.
     """
 
@@ -91,10 +91,18 @@ def run(data_dir: Path, steps: list[Step], force: bool = False, log=print) -> di
 
             ok, why = gate_ok(SimpleNamespace(data_dir=data_dir), version)
             if not ok:
+                hint = ""
+                gate_file = data_dir / "runs" / f"eval-{version}" / "gate.json"
+                if gate_file.exists():
+                    failed = [c["name"] for c in json.loads(gate_file.read_text(encoding="utf-8")).get("checks", [])
+                              if not c.get("passed")]
+                    if failed == ["layout"]:
+                        hint = (" It is only waiting for layout review: preview it, then "
+                                "`make approve-layout` (docs/DEPLOY.md, New layout review).")
                 raise SystemExit(
                     f"the last build from these inputs ({version}) did not pass the gate ({why}); "
                     "fix it (`make eval`, `make gate`, or rebuild with --force), "
-                    "or publish it by hand with --no-gate")
+                    "or publish it by hand with --no-gate." + hint)
             log(f"nothing changed since build {version} (gate passed); skipping (use --force to rebuild)")
             return {"skipped": True, "seconds": {}}
     seconds = {}

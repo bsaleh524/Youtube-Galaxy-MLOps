@@ -3,7 +3,7 @@
 # Weekly: `make refresh` = fetch-dump import-dump pipeline record-changes (the Sunday DAG adds the publish step).
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
-	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate champion pipeline \
+	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate approve-layout champion pipeline \
 	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump record-changes publish-changes needs-publish refresh test-dag
 
 PY := uv run python -m
@@ -55,6 +55,9 @@ eval:        ## score the newest build on eval/questions.yaml, log to MLflow (BU
 
 gate:        ## pass/fail the newest build's eval report against eval/gate.yaml and the live build (VERSION=v)
 	$(PY) pipeline.gate $(if $(VERSION),--version $(VERSION))
+
+approve-layout: ## after previewing a new (cold) layout: approve it and re-run the gate (VERSION=v optional)
+	$(PY) pipeline.layout_check approve $(if $(VERSION),--version $(VERSION)) && $(PY) pipeline.gate $(if $(VERSION),--version $(VERSION))
 
 champion:    ## mark an already-live, evaluated build as the MLflow champion (VERSION=v, required)
 	$(if $(VERSION),,$(error VERSION is required, e.g. make champion VERSION=20261124-053913-640c47c5))

@@ -253,7 +253,7 @@ def format_report(rep: dict) -> str:
 
 
 def _model_parts(model_dir: Path) -> tuple[dict, dict]:
-    """model.json and registry.json, without loading the 240 MB UMAP pickles."""
+    """model.json and registry.json, without loading the layout arrays."""
     meta = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
     registry = json.loads((model_dir / "registry.json").read_text(encoding="utf-8"))
     return meta, registry

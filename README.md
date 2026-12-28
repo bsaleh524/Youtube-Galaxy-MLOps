@@ -21,7 +21,7 @@ Everything heavy happens **on your own machine**: scrape the Fandom wiki, embed 
  │ 1 scrape      incremental: fetch only new/changed wiki pages       │
  │               raw JSON ──(backup)──▶ Synology                      │
  │ 2 embed       bge-small-en-v1.5 (384-dim), only changed creators   │
- │ 3 cluster     KMeans (~120) + UMAP 2D + UMAP 3D + neighbours       │
+ │ 3 cluster     KMeans (~120) + t-SNE 2D + t-SNE 3D + neighbours     │
  │ 4 evaluate    recall@k on hand-written questions ──▶ MLflow        │
  │ 5 GATE        quality floor + no regression ── fail ─▶ STOP        │
  │                                         (live site untouched)      │
@@ -61,7 +61,7 @@ Everything heavy happens **on your own machine**: scrape the Fandom wiki, embed 
 | **Airflow** | Scheduling and sequencing of the refresh pipeline | Local machine |
 | **MLflow** | Tracks clustering/eval runs, stores the quality metrics the gate reads | Local machine |
 | **sentence-transformers** (`BAAI/bge-small-en-v1.5`) | Embeddings, 384-dim | Local machine |
-| **scikit-learn / UMAP** | KMeans clusters, 2D and 3D layouts | Local machine |
+| **scikit-learn / openTSNE** | KMeans clusters, 2D and 3D layouts | Local machine |
 | **Cloudflare Worker + Workers AI** | Query embedding, search, LLM answers | Cloudflare free tier |
 | **Static site** (Vite + TypeScript + deck.gl) | Galaxy map, search, chat widget | Hostinger |
 | **Synology** | Backups of raw scrapes | Home network |
@@ -111,7 +111,7 @@ Query embedding and the LLM both use **Workers AI**, so no API keys are needed. 
 
 ## Quality gate
 
-A refresh is published only if all four checks pass, so a bad scrape or a bad run never reaches the live site. Thresholds live in [`eval/gate.yaml`](eval/gate.yaml); they were set from a baseline run of the live build `20261124-053913-640c47c5` (2026-11-24).
+A refresh is published only if all five checks pass, so a bad scrape or a bad run never reaches the live site. Thresholds live in [`eval/gate.yaml`](eval/gate.yaml); they were set from a baseline run of the live build `20261124-053913-640c47c5` (2026-11-24).
 
 | Check | What it measures | Baseline | Must be |
 |---|---|---|---|
@@ -119,6 +119,7 @@ A refresh is published only if all four checks pass, so a bad scrape or a bad ru
 | **Recall@8** | On the approved questions in [`eval/questions.yaml`](eval/questions.yaml): the share of expected creators that appear in the top 8 answers. | 0.186 | no more than 0.05 below the live build's |
 | **Creators** | How many creators the build has (guards against partial scrapes). | 20,807 | ≥ 90% of the live build's |
 | **Agreement** | Share of the exact (brute-force) top 8 that the fast two-stage search still finds. | 0.78 | ≥ 0.70 |
+| **Layout** | Whether the map moved. Same layout lineage as the live build: how far shared creators moved after alignment (2D, 95th percentile, as a share of map width). New lineage: held until the owner reviews it. | n/a | ≤ 3% move; a new layout waits for `make approve-layout`; fails if the live build is missing locally |
 
 MRR (how high the first expected creator ranks) is recorded too but not gated. The recall comparison is skipped when the questions file changed since the live build was scored (re-run `make eval` on the live build to compare again).
 
@@ -252,7 +253,7 @@ These are the assumptions the design leans on. **Phase 1 of the implementation p
 | Where the index lives | Cloudflare's current docs I read said 64 MiB uncompressed script size, while older docs said a few MB compressed on free. Unverified. | Serve the index as a static asset, or from KV or R2 |
 | Embedding mismatch | Workers AI's bge-small must produce vectors compatible with the local ones. Its default pooling differs from the sentence-transformers default (CLS). | Pass `pooling: "cls"`, add the query prefix, test parity before building |
 | bge-small context | Max 512 tokens. About 1 in 10 descriptions is longer and gets truncated. | Embed the title plus the opening text, then check with the eval set |
-| UMAP instability | The layout can shift between runs, so the map "jumps". | Fixed seeds, and optionally align to the previous layout |
+| Layout jumps | A fresh t-SNE fit reshuffles every dot, so the map "jumps". | Weekly runs refit warm from last week's positions and align to them. The gate fails if the 2D 95th-percentile move is over 3% of the map width. A cold layout (first switch, `make recluster`) waits for the owner: preview it, then `make approve-layout`. |
 | Free-tier limits | Workers 100K requests/day, Workers AI 10K Neurons/day. | The site keeps working. Only `ask` degrades gracefully. |
 
 Free-tier numbers and model IDs change. Check current Cloudflare docs when building.

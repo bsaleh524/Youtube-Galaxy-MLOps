@@ -7,10 +7,15 @@ in eval/gate.yaml and with the live build's eval run in MLflow (the `champion`),
 line per check and writes data/runs/eval-<version>/gate.json. Exit 0 = pass, 1 = fail.
 `make publish` refuses a build without a passing gate.json for its version.
 
-Checks: silhouette >= floor; approved recall@8 >= live recall - tolerance; creators >= ratio x
+Checks (five, the fifth is the layout check below): silhouette >= floor; approved recall@8 >= live recall - tolerance; creators >= ratio x
 live creators (and > 0); brute-force agreement >= minimum. Recall and creators pass when there
 is nothing to compare with (first gated publish, no approved questions, or the questions file
 changed since the live build was scored); the reason says so.
+
+Layout: a build on the same layout lineage as the live build may move at most
+layout_move_p95_max (95th percentile of per-creator movement after alignment, as a share of the
+map width); a new lineage fails until the owner approves it with `make approve-layout`. Fails
+if the live build's files are gone, since movement can't be measured then.
 """
 
 from __future__ import annotations
@@ -23,6 +28,8 @@ from pathlib import Path
 
 import yaml
 
+from pipeline import layout_check
+
 
 @dataclass(frozen=True)
 class GateConfig:
@@ -30,6 +37,7 @@ class GateConfig:
     recall_tolerance: float
     count_ratio: float
     agreement_min: float
+    layout_move_p95_max: float
 
 
 def load_config(path: Path) -> GateConfig:
@@ -170,12 +178,69 @@ def _agreement(report: dict, cfg: GateConfig) -> dict:
     )
 
 
-def check(report: dict, previous: dict | None, cfg: GateConfig) -> dict:
+def _layout(layout: dict | None, previous: dict | None, cfg: GateConfig) -> dict:
+    limit = cfg.layout_move_p95_max
+    if layout is None:
+        return _c("layout", True, None, limit, "skipped (no layout info)")
+    if previous is None:
+        return _c("layout", True, None, limit, "no previous publish to compare with")
+    if layout.get("live_missing"):
+        return _c(
+            "layout",
+            False,
+            None,
+            limit,
+            f"live build {layout.get('live_version')} is not in data/artifacts/galaxy; "
+            "can't measure how far the map moved",
+        )
+    lineage = layout.get("lineage")
+    if lineage != layout.get("live_lineage"):
+        if layout.get("approved"):
+            return _c(
+                "layout", True, None, limit, f"new layout {lineage}, approved by the owner"
+            )
+        return _c(
+            "layout",
+            False,
+            None,
+            limit,
+            f"new layout {lineage} is waiting for owner review: "
+            "preview it, then run `make approve-layout`",
+        )
+    move = layout.get("move2d")
+    if move is None:
+        return _c(
+            "layout",
+            False,
+            None,
+            limit,
+            "too few shared creators with the live build to measure movement",
+        )
+    p95 = move["p95"]
+    if p95 <= limit:
+        return _c(
+            "layout",
+            True,
+            p95,
+            limit,
+            f"95th percentile movement {p95:.1%} (allowed up to {limit:.1%}).",
+        )
+    return _c(
+        "layout",
+        False,
+        p95,
+        limit,
+        f"95th percentile movement {p95:.1%} is above {limit:.1%}: the map moved more than allowed.",
+    )
+
+
+def check(report: dict, previous: dict | None, cfg: GateConfig, layout: dict | None = None) -> dict:
     checks = [
         _silhouette(report, cfg),
         _recall(report, previous, cfg),
         _creators(report, previous, cfg),
         _agreement(report, cfg),
+        _layout(layout, previous, cfg),
     ]
     return {
         "version": report["version"],
@@ -203,6 +268,17 @@ def previous_publish(data_dir: Path) -> dict | None:
     return champion(data_dir)
 
 
+def _layout_line(layout: dict) -> str:
+    head = f"layout lineage {layout['lineage']} (live {layout['live_lineage']}): "
+    if layout["move2d"] is None:
+        return head + "move not measured: no live build with the same lineage"
+
+    def fmt(m):
+        return "n/a" if m is None else "/".join(f"{m[k] * 100:.1f}%" for k in ("median", "p95", "max"))
+
+    return head + f"move 2D median/p95/max {fmt(layout['move2d'])}, 3D {fmt(layout['move3d'])}"
+
+
 def main(argv: list[str] | None = None) -> int:
     from pipeline.config import load_settings
     from pipeline.publish import newest_build
@@ -219,8 +295,17 @@ def main(argv: list[str] | None = None) -> int:
     if not rpath.exists():
         print(f"no eval report for {version}; run `make eval` first", file=sys.stderr)
         return 1
-    result = check(json.loads(rpath.read_text()), previous_publish(data_dir), load_config(a.config))
+    previous = previous_publish(data_dir)
+    galaxy = data_dir / "artifacts" / "galaxy"
+    layout = layout_check.status(
+        galaxy / version,
+        galaxy / previous["version"] if previous else None,
+        data_dir / "layout_approvals.json",
+    )
+    result = check(json.loads(rpath.read_text()), previous, load_config(a.config), layout)
+    result["layout"] = layout
     path = write_gate(result, data_dir / "runs")
+    print(_layout_line(layout), file=sys.stderr)
     for c in result["checks"]:
         print(
             f"{'PASS' if c['passed'] else 'FAIL'}  {c['name']:<10} {c['reason']}", file=sys.stderr

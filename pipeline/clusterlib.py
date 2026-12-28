@@ -81,8 +81,12 @@ def procrustes_align(
     old: np.ndarray,
     shared_new: np.ndarray | None = None,
     shared_old: np.ndarray | None = None,
+    scale: bool = True,
 ) -> np.ndarray:
-    """Rotate (reflection allowed), scale uniformly and translate `new` to best match `old`.
+    """Rotate (reflection allowed), scale uniformly (if `scale`) and translate `new` to match `old`.
+
+    With scale=False the transform is rigid, so `new` keeps its own scale (t-SNE is not
+    scale-invariant, so layouts that get warm-started must keep their native scale).
 
     The transform is fitted on the shared rows (new[shared_new] <-> old[shared_old]; by default
     all rows, which must then correspond 1:1) and applied to every row of `new`.
@@ -96,8 +100,8 @@ def procrustes_align(
     mu_a, mu_b = a.mean(axis=0), b.mean(axis=0)
     a0, b0 = a - mu_a, b - mu_b
     R, sigma = orthogonal_procrustes(a0, b0)
-    scale = sigma / np.sum(a0 * a0)
-    return (new - mu_a) @ R * scale + mu_b
+    factor = sigma / np.sum(a0 * a0) if scale else 1.0
+    return (new - mu_a) @ R * factor + mu_b
 
 
 def size_stats(labels: np.ndarray, k: int) -> dict:

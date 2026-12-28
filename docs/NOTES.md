@@ -434,3 +434,54 @@ Owner decisions:
 **Pipeline bug found and fixed:** the first `make pipeline` crashed with exit 139 (segfault) right after the embed step, because torch (embed) and numba/umap (cluster) cannot share one process. `make cluster` alone worked, and a second `make pipeline` with cached embeddings completed. Fix: `pipeline.run` now runs each step as its own subprocess (`python -m pipeline.<step>`), exit codes propagate. The Airflow `pipeline` task also has one retry after 5 minutes as a backstop.
 
 Not yet done (Checkpoint 2, owner): `make preview` check, publish, `make champion`, closing issues #4 and #2, posting numbers on #15.
+
+## Plan 7 — t-SNE layout instead of UMAP (2026-12-28)
+
+UMAP is replaced by openTSNE 1.0.4 (perplexity 30, cosine, seed 42). No reducers are pickled any more: a warm start only needs last week's positions in `layout.npz`. Pickles from older models are ignored on load.
+
+**Spike (2026-12-27, live build, 21,695 creators):** neighbours kept on the map.
+
+| Layout | Neighbours kept |
+|---|---|
+| UMAP, live map | 9% |
+| UMAP, refitted today | 11% |
+| t-SNE, perplexity 30 | 27% |
+| t-SNE, perplexity 80 | 25% |
+| t-SNE 3D cold (BH) | 29% |
+
+Timings on the owner's Mac: 2D cold 48 s; 2D warm (250 iterations) about 40 s; 3D cold about 210 s; 3D warm (500 iterations) about 130 s.
+
+Warm refit with 1% new creators, movement after alignment as a share of map width:
+
+| Iterations | Median | p95 | p99 | Max |
+|---|---|---|---|---|
+| 100 | 0.12% | 0.41% | 0.87% | 5.0% |
+| 250 | 0.18% | 0.74% | 1.5% | 6.4% |
+
+Before alignment the movement was 4-8%, almost all of it the whole map stretching and rotating.
+
+**How it works now:**
+- `make recluster` and the first switch from a UMAP model do a cold fit and mark the layout as waiting for review. The gate fails on `layout` until `make approve-layout` (see DEPLOY.md, "New layout review").
+- The weekly assign run refits all creators warm (no early exaggeration). Unchanged and edited creators start where they were; new ones start at the mean of their 10 nearest creators. The result is aligned to last week's layout (rigid: rotation + shift, no rescaling).
+- Movement is measured against the live published build. The gate fails if the 2D p95 is over 3% of the map width (warm layouts only).
+- `drift_share` and "re-cluster recommended" are about cluster assignment only.
+
+**First local switch (builds from the live model, no new creators):**
+
+| Run | Layout | Layout seconds | Move vs previous build, 2D p95 / 3D p95 |
+|---|---|---|---|
+| 1 `20261228-051510-10618494` | cold | 235.9 | (new layout) |
+| 2 `20261228-051727-10618494` | warm, 250/250 iterations | 80.8 | 11.5% / 15.1% (vs run 1) |
+| 3 `20261228-051946-10618494` | warm, 250/250 | 80.3 | 6.6% / 8.9% (vs run 2) |
+| 4 `20261228-052140-10618494` | warm, 250/150 | 55.2 | 5.8% / 5.3% (vs run 3) |
+
+These runs were wrong: Procrustes alignment rescaled the new layout to the previous layout's scale, which on the switch was UMAP's small scale. t-SNE is not scale-invariant, so every warm refit started from shrunken positions, re-expanded, and never settled. The fix: `procrustes_align(..., scale=False)` (rotation and shift only) in `cluster._align`, so models keep t-SNE's native scale. `layout_check.movement` still uses the similarity alignment. A regression test covers it. `pipeline.cluster --cold-layout` re-lays out cold without re-clustering.
+
+**After the fix (3D warm back to 250 iterations):**
+
+| Run | Layout | Layout seconds | Move vs previous build, 2D p95 / 3D p95 |
+|---|---|---|---|
+| 5 `20261228-053020-10618494` | cold (`--cold-layout`) | 239.2 | (new layout) |
+| 6 `20261228-053244-10618494` | warm, 250/250 | 99.8 | 0.86% / 2.39% (vs run 5) |
+
+All other gate checks passed on every run (silhouette 0.028, recall@8 0.171, 21,695 creators, agreement 0.769); only the review hold failed, as intended.

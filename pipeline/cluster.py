@@ -3,7 +3,7 @@
     uv run python -m pipeline.cluster [--mode assign]                    weekly (default)
     uv run python -m pipeline.cluster --mode fit [--k N] [--run-id ID] [--no-save]
 
-Fit mode (manual `make recluster` and the first run): KMeans + UMAP 2D/3D, aligned to the
+Fit mode (manual `make recluster` and the first run): KMeans + t-SNE 2D/3D (pipeline/layout.py), aligned to the
 previous model's layout (Procrustes on shared ids), exact top-10 neighbours, silhouette.
 Saves the model to data/model/galaxy/ (or data/runs/<run_id>/model/ with --no-save) and a
 report to data/runs/<run_id>/fit_report.json. The naming step (pipeline/names.py) then gives
@@ -11,10 +11,15 @@ each cluster a stable key, a name and a colour, and writes unnamed_clusters.md a
 to the run dir for the owner to review.
 
 Assign mode (weekly) keeps cluster identity fixed: creators whose id and text hash are
-unchanged keep their cluster and coordinates byte-for-byte; new or edited creators go to the
-nearest centroid and are placed with the saved UMAP reducers; removed creators are dropped.
+unchanged keep their cluster; new or edited creators go to the nearest centroid; removed
+creators are dropped. The layout is re-fitted with t-SNE for all current creators: warm from the
+previous positions (a new creator starts at the mean of its 10 nearest existing creators), or cold
+on the first switch from a UMAP model or when fewer than 11 creators are shared. It is then
+aligned to the previous layout (rotation and shift on shared ids, no rescaling: t-SNE keeps its
+native scale). `--cold-layout` forces the cold path on a t-SNE model, to re-lay out without
+re-clustering (new lineage, so the gate's review hold applies).
 Neighbours and centroids are recomputed. Keys, names and colours are never touched. When the
-share of creators placed by assign since the last fit exceeds DRIFT_RECOMMEND it logs
+share of creators assigned to a cluster by assign since the last fit exceeds DRIFT_RECOMMEND it logs
 "re-cluster recommended" but still succeeds. The report goes to data/runs/<run_id>/assign_report.json.
 The last stdout line is a JSON summary.
 """
@@ -26,30 +31,21 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Callable
 from datetime import UTC, datetime
 
 import numpy as np
 
 from pipeline import clusterlib, names
+from pipeline import layout as layout_mod
 from pipeline.config import load_settings
 from pipeline.galaxy_model import GalaxyModel, load_model, save_model
+from pipeline.layout import Layouter, TsneLayouter
 
 SEED = 42
-UMAP_PARAMS = {"metric": "cosine", "n_neighbors": 15, "min_dist": 0.1}
 N_NEIGHBORS = 10
 DRIFT_RECOMMEND = 0.15
 
 log = logging.getLogger(__name__)
-
-ReducerFactory = Callable[[int, int], object]
-
-
-def umap_factory(n_components: int, seed: int):
-    import umap
-
-    return umap.UMAP(n_components=n_components, random_state=seed, **UMAP_PARAMS)
-
 
 def _align(new: np.ndarray, old_model: GalaxyModel, attr: str, ids: list[str]) -> tuple[np.ndarray, int]:
     pos_old = {rid: i for i, rid in enumerate(old_model.ids)}
@@ -59,7 +55,7 @@ def _align(new: np.ndarray, old_model: GalaxyModel, attr: str, ids: list[str]) -
         return new, 0
     idx_new, idx_old = map(np.array, zip(*pairs, strict=True))
     old = getattr(old_model, attr)
-    return clusterlib.procrustes_align(new, old, idx_new, idx_old), len(pairs)
+    return clusterlib.procrustes_align(new, old, idx_new, idx_old, scale=False), len(pairs)
 
 
 def fit(
@@ -72,7 +68,7 @@ def fit(
     embeddings_sha256: str,
     run_id: str,
     seed: int = SEED,
-    reducer_factory: ReducerFactory = umap_factory,
+    layouter: Layouter | None = None,
 ) -> tuple[GalaxyModel, dict]:
     seconds: dict[str, float] = {}
 
@@ -83,9 +79,9 @@ def fit(
         return out
 
     labels, centroids = timed("kmeans", lambda: clusterlib.fit_kmeans(X, k, seed))
-    r2, r3 = reducer_factory(2, seed), reducer_factory(3, seed)
-    xy2 = timed("layout2d", lambda: np.asarray(r2.fit_transform(X), dtype=np.float32))
-    xyz3 = timed("layout3d", lambda: np.asarray(r3.fit_transform(X), dtype=np.float32))
+    layouter = layouter or TsneLayouter(seed)
+    xy2 = timed("layout2d", lambda: np.asarray(layouter.cold(X, 2), dtype=np.float32))
+    xyz3 = timed("layout3d", lambda: np.asarray(layouter.cold(X, 3), dtype=np.float32))
     shared = 0
     if prev is not None:
         xy2, shared = _align(xy2, prev, "xy2", ids)
@@ -102,10 +98,10 @@ def fit(
         "embeddings_sha256": embeddings_sha256,
         "silhouette": silhouette,
         "cluster_keys": [None] * k,
-        "umap": UMAP_PARAMS,
+        "layout": layout_mod.to_meta(run_id, cold=True),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    model = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors, r2, r3)
+    model = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors)
     report = {
         "run_id": run_id,
         "mode": "fit",
@@ -166,8 +162,16 @@ def assign(
     embeddings_sha256: str,
     run_id: str,
     n_neighbors: int = N_NEIGHBORS,
+    layouter: Layouter | None = None,
+    force_cold: bool = False,
 ) -> tuple[GalaxyModel, dict]:
-    """Place the current creators into the existing clusters without changing cluster identity."""
+    """Place the current creators into the existing clusters without changing cluster identity.
+
+    Cluster labels come from the nearest centroid (unchanged creators keep theirs). The layout is
+    refitted for all current creators: cold on the first switch from a UMAP model (or when too few
+    ids are shared with the previous model), otherwise warm from the previous positions. Either
+    way it is Procrustes-aligned to the previous model so the map does not spin between weeks.
+    """
     t0 = time.perf_counter()
     old = {rid: i for i, rid in enumerate(model.ids)}
     keep = [i for i, rid in enumerate(ids) if rid in old and model.hashes[old[rid]] == hashes[i]]
@@ -178,24 +182,34 @@ def assign(
 
     n, k = len(ids), model.centroids.shape[0]
     labels = np.empty(n, dtype=np.int32)
-    xy2 = np.empty((n, model.xy2.shape[1]), dtype=np.float32)
-    xyz3 = np.empty((n, model.xyz3.shape[1]), dtype=np.float32)
     from_fit = np.zeros(n, dtype=bool)
     if keep:
         src = np.array([old[ids[i]] for i in keep])
         dst = np.array(keep)
         labels[dst] = model.labels[src]
-        xy2[dst] = model.xy2[src]
-        xyz3[dst] = model.xyz3[src]
         from_fit[dst] = model.from_fit[src]
     if place:
-        if model.reducer2d is None or model.reducer3d is None:
-            raise ValueError("model has no saved UMAP reducer; re-run `--mode fit` to save one")
         dst = np.array(place)
-        Xp = X[dst]
-        labels[dst] = clusterlib.assign_nearest(Xp, model.centroids)
-        xy2[dst] = np.asarray(model.reducer2d.transform(Xp), dtype=np.float32)
-        xyz3[dst] = np.asarray(model.reducer3d.transform(Xp), dtype=np.float32)
+        labels[dst] = clusterlib.assign_nearest(X[dst], model.centroids)
+
+    layouter = layouter or TsneLayouter(SEED)
+    shared = sum(1 for rid in ids if rid in old)
+    cold = force_cold or (
+        model.meta.get("layout", {}).get("method") != "tsne"
+        or shared < layout_mod.START_NEIGHBOURS + 1
+    )
+    t1 = time.perf_counter()
+    positions = {}
+    for attr, d in (("xy2", 2), ("xyz3", 3)):
+        if cold:
+            pos = layouter.cold(X, d)
+        else:
+            init = layout_mod.start_positions(X, ids, model.ids, getattr(model, attr))
+            pos = layouter.warm(X, init, d)
+        positions[attr], _ = _align(np.asarray(pos), model, attr, ids)
+        positions[attr] = positions[attr].astype(np.float32)
+    layout_seconds = round(time.perf_counter() - t1, 2)
+    xy2, xyz3 = positions["xy2"], positions["xyz3"]
 
     centroids = model.centroids.copy()  # an emptied cluster keeps its old centroid
     for c in np.unique(labels):
@@ -208,13 +222,14 @@ def assign(
     meta = dict(model.meta)
     meta["embeddings_sha256"] = embeddings_sha256
     meta["last_assign_run_id"] = run_id
+    meta["layout"] = layout_mod.to_meta(run_id if cold else model.meta["layout"]["lineage"], cold)
     out = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors,
-                      model.reducer2d, model.reducer3d, from_fit, model.registry)
+                      from_fit, model.registry)
 
     drift = float((~from_fit).sum() / n) if n else 0.0
     recommend = drift > DRIFT_RECOMMEND
     if recommend:
-        log.warning("re-cluster recommended: %.1f%% of creators placed by assign since the last fit (> %.0f%%)",
+        log.warning("re-cluster recommended: %.1f%% of creators assigned to a cluster by assign since the last fit (> %.0f%%)",
                     100 * drift, 100 * DRIFT_RECOMMEND)
     report = {
         "run_id": run_id,
@@ -229,6 +244,8 @@ def assign(
         "recluster_recommended": recommend,
         "empty_clusters": sorted(set(range(k)) - set(np.unique(labels).tolist())),
         "sizes": clusterlib.size_stats(labels, k),
+        "layout": "cold" if cold else "warm",
+        "layout_seconds": layout_seconds,
         "seconds": round(time.perf_counter() - t0, 2),
     }
     return out, report
@@ -243,7 +260,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id", default=datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
     ap.add_argument("--fresh-names", action="store_true",
                     help="fit mode: name clusters from the seed labels again instead of carrying old names")
-    ap.add_argument("--no-save", action="store_true", help="write the model under the run dir only, without the UMAP pickles")
+    ap.add_argument("--cold-layout", action="store_true",
+                    help="assign mode: re-lay out all creators cold (new lineage, owner review hold), keep clusters")
+    ap.add_argument("--no-save", action="store_true", help="write the model under the run dir only")
     a = ap.parse_args(argv)
     settings = load_settings()
     k = a.k or settings.n_clusters
@@ -256,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.mode == "assign":
         if prev is None:
             ap.error(f"no model at {live}; run `--mode fit` first")
-        model, report = assign(X, ids, rows["hashes"], prev, rows["embeddings_sha256"], a.run_id)
+        model, report = assign(X, ids, rows["hashes"], prev, rows["embeddings_sha256"], a.run_id,
+                              force_cold=a.cold_layout)
         run_dir.mkdir(parents=True, exist_ok=True)
         save_model(model, live)
         report["model_dir"] = str(live)
@@ -284,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         run_dir, model.meta["cluster_keys"], model.registry, model.labels, X, model.centroids, ids, records
     )
     target = run_dir / "model" if a.no_save else live
-    save_model(model, target, reducers=not a.no_save)
+    save_model(model, target)
     report["model_dir"] = str(target)
     (run_dir / "fit_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report))
