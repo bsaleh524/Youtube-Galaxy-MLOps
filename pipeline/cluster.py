@@ -11,8 +11,11 @@ each cluster a stable key, a name and a colour, and writes unnamed_clusters.md a
 to the run dir for the owner to review.
 
 Assign mode (weekly) keeps cluster identity fixed: creators whose id and text hash are
-unchanged keep their cluster and coordinates byte-for-byte; new or edited creators go to the
-nearest centroid and are placed with the saved UMAP reducers; removed creators are dropped.
+unchanged keep their cluster; new or edited creators go to the nearest centroid; removed
+creators are dropped. The layout is re-fitted with t-SNE for all current creators: warm from the
+previous positions (a new creator starts at the mean of its 10 nearest existing creators), or cold
+on the first switch from a UMAP model or when fewer than 11 creators are shared. It is then
+aligned to the previous layout (Procrustes on shared ids).
 Neighbours and centroids are recomputed. Keys, names and colours are never touched. When the
 share of creators assigned to a cluster by assign since the last fit exceeds DRIFT_RECOMMEND it logs
 "re-cluster recommended" but still succeeds. The report goes to data/runs/<run_id>/assign_report.json.
