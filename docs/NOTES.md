@@ -462,7 +462,7 @@ Before alignment the movement was 4-8%, almost all of it the whole map stretchin
 
 **How it works now:**
 - `make recluster` and the first switch from a UMAP model do a cold fit and mark the layout as waiting for review. The gate fails on `layout` until `make approve-layout` (see DEPLOY.md, "New layout review").
-- The weekly assign run refits all creators warm (no early exaggeration). Unchanged and edited creators start where they were; new ones start at the mean of their 10 nearest creators. The result is aligned to last week's layout (Procrustes).
+- The weekly assign run refits all creators warm (no early exaggeration). Unchanged and edited creators start where they were; new ones start at the mean of their 10 nearest creators. The result is aligned to last week's layout (rigid: rotation + shift, no rescaling).
 - Movement is measured against the live published build. The gate fails if the 2D p95 is over 3% of the map width (warm layouts only).
 - `drift_share` and "re-cluster recommended" are about cluster assignment only.
 

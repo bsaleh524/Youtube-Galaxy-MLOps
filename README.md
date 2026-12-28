@@ -111,7 +111,7 @@ Query embedding and the LLM both use **Workers AI**, so no API keys are needed. 
 
 ## Quality gate
 
-A refresh is published only if all four checks pass, so a bad scrape or a bad run never reaches the live site. Thresholds live in [`eval/gate.yaml`](eval/gate.yaml); they were set from a baseline run of the live build `20261124-053913-640c47c5` (2026-11-24).
+A refresh is published only if all five checks pass, so a bad scrape or a bad run never reaches the live site. Thresholds live in [`eval/gate.yaml`](eval/gate.yaml); they were set from a baseline run of the live build `20261124-053913-640c47c5` (2026-11-24).
 
 | Check | What it measures | Baseline | Must be |
 |---|---|---|---|
@@ -119,6 +119,7 @@ A refresh is published only if all four checks pass, so a bad scrape or a bad ru
 | **Recall@8** | On the approved questions in [`eval/questions.yaml`](eval/questions.yaml): the share of expected creators that appear in the top 8 answers. | 0.186 | no more than 0.05 below the live build's |
 | **Creators** | How many creators the build has (guards against partial scrapes). | 20,807 | ≥ 90% of the live build's |
 | **Agreement** | Share of the exact (brute-force) top 8 that the fast two-stage search still finds. | 0.78 | ≥ 0.70 |
+| **Layout** | Whether the map moved. Same layout lineage as the live build: how far shared creators moved after alignment (2D, 95th percentile, as a share of map width). New lineage: held until the owner reviews it. | n/a | ≤ 3% move; a new layout waits for `make approve-layout`; fails if the live build is missing locally |
 
 MRR (how high the first expected creator ranks) is recorded too but not gated. The recall comparison is skipped when the questions file changed since the live build was scored (re-run `make eval` on the live build to compare again).
 

@@ -23,6 +23,7 @@
 - Warm refit: no early exaggeration (`early_exaggeration_iter=0`).
 - Starting positions: unchanged and edited creators start at their previous position. A new creator starts at the mean position of its **10** nearest existing creators (cosine, on embeddings). Removed creators are dropped.
 - Every new layout is aligned to the previous model's layout (rotation, uniform scale, shift) on shared ids, using `clusterlib.procrustes_align`.
+  - Superseded 2026-12-28: layout alignment is rigid (rotation/reflection + shift, no scale) so t-SNE keeps its native scale; see docs/NOTES.md (Plan 7).
 - Stability gate: 2D movement 95th percentile ≤ **0.03** of the live layout's width, measured after alignment against the **live published build**. The new gate.yaml key is `layout_move_p95_max: 0.03`.
 - Cold layouts (fit mode, first switch) skip the stability check. A build whose layout lineage differs from the live build's fails the gate until the owner approves that lineage.
 - Clusters, keys, names, colours, search, chat, the Worker index and eval questions do not change.

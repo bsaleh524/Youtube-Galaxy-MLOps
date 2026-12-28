@@ -104,6 +104,10 @@ make publish                      # publishes and sets the champion
 ```
 
 - **Re-laying out without re-clustering:** `uv run python -m pipeline.cluster --cold-layout` makes a fresh cold layout and puts it under the same review hold. Then run `make build eval gate`.
+- **Backing out:**
+  - To un-approve a layout, remove its entry from `data/layout_approvals.json` and re-run `make gate`.
+  - Rolling back to the UMAP build after the switch needs care: the next warm build on the approved lineage would pass the gate, and `needs-publish` would re-publish t-SNE. Pause the DAG first.
+  - Reverting the code to pre-Plan-7 main needs a `make recluster`, because the UMAP pickles are gone.
 - **What to judge:** the shape of the map, and dot size and opacity. t-SNE spreads creators more evenly than UMAP did.
 - **Weekly runs after that** refit warm from last week's positions and never need approval. The gate fails only if the 2D 95th-percentile move against the live build is over 3% of the map width. Then look at `data/runs/eval-<version>/gate.json`, and either publish with `--no-gate` or leave it.
 - **How big was the move?** `uv run python -m pipeline.layout_check compare <old build dir> <new build dir>` prints the 2D and 3D movement.

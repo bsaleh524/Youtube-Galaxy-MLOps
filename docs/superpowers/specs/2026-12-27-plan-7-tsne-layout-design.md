@@ -49,6 +49,7 @@ Lay out every creator with t-SNE, in 2D and 3D, and keep the layout fresh with a
     - a new creator starts at the mean position of its 10 nearest existing creators (cosine, on embeddings);
     - removed creators are dropped.
   - The result is then aligned to last week's layout: rotation, uniform scale and shift on shared ids, using the existing `clusterlib.procrustes_align`.
+    - Superseded 2026-12-28: layout alignment is rigid (rotation/reflection + shift, no scale) so t-SNE keeps its native scale; see docs/NOTES.md (Plan 7).
 - **Fit mode** (`make recluster`, and the first switch): cold t-SNE with openTSNE's default initialisation and schedule, aligned to the previous layout for orientation when one exists.
 - **The first switch:** when the saved model's layout isn't t-SNE (a new `layout` block in `model.json` records the method and parameters), the weekly run does one cold fit for the layout only. Clusters, keys, names and colours stay untouched. After that, every week is a warm refit.
 - **Stability check:** each run reports how far the shared creators moved after alignment, as a share of the map's width: median, 95th percentile and maximum, for 2D and 3D.
