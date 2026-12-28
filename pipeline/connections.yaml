@@ -1,0 +1,32 @@
+# Rules for candidate "hung out with" mentions (pipeline/connections_candidates.py).
+drama_words:
+  - controvers
+  - feud
+  - lawsuit
+  - allegation
+  - scandal
+  - drama
+  - beef
+  - accus
+  - criticis
+  - backlash
+  - incident
+  - diss
+  - exposé
+  - expose
+  - response
+not_content_words:
+  - favorite
+  - favourite
+  - my favorite pages
+  - references
+  - gallery
+  - notes
+  - licensing
+  - see also
+  - related
+hubs: []  # creator ids linked from everywhere; filled in Task 7
+model: mlx-community/Qwen2.5-7B-Instruct-4bit
+prompt_version: "1"
+min_accuracy: 0.90
+max_feud_leak: 1
