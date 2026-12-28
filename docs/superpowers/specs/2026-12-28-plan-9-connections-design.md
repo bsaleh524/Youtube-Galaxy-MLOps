@@ -1,7 +1,7 @@
 # Plan 9 — "Hung out with" connections (design)
 
-Date: 2026-12-28. Branch: `plan-9-connections`. Owner-approved direction in chat; idea notes live in the
-owner's Notion page "AI Scandel Predictor" (section "Apology Video Predictor").
+Date: 2026-12-28. Branch: `plan-9-connections`. Direction agreed with the owner in chat; idea notes live in
+the owner's Notion page "AI Scandel Predictor" (section "Apology Video Predictor").
 
 ## Intent
 
@@ -14,23 +14,26 @@ This is the first of three projects that share the same data:
 1. **This plan:** connection data + the "Hung out with" list on the main galaxy (public).
 2. Later: a second, public "connections map" where friend groups get their own colours.
 3. Later: a private, owner-only "most likely to post an apology video" predictor (guilty by association and
-   other playful signals). Not public. Out of scope here, but the data format must serve it.
+   other playful signals). Out of scope here, but the data format must serve it.
 
 ## Goals
 
-- A list of connections per creator, built from the Wikitubia dump the pipeline already downloads, refreshed
-  by the Sunday run with no new manual steps.
-- **"Connected" means they actually hung out** (owner's words: "only people they actually hung out with").
+- A list of connections per creator, built from the Wikitubia dump the pipeline already downloads,
+  refreshed by the Sunday run with no new manual steps.
+- **"Connected" means they actually hung out** (owner: "only people they actually hung out with").
   Feuds, criticism, drama coverage, fan lists and shared games/platforms are *not* connections.
-- Every connection keeps its **reason** (which page, which section, the sentence), so links can be checked.
-- The owner reviews a random sample of ~50 links before the list is shown on the site.
+- **Robust over fast** (owner: a few hours is fine "if it means that the result ends up actually being
+  pretty robust"). A local AI model reads each candidate sentence.
+- Every connection keeps its **reasons** (page, section, sentence, the model's label), so links can be checked.
+- Quality is measured automatically against a saved, hand-labelled test set, **instead of the owner marking
+  links by hand**. The owner only reads a short summary.
 
 ## Non-goals
 
 - The connections map and the predictor (later plans).
 - Chat: no Worker change. ("Who mentions X", issue #7, may reuse this data later.)
-- Labelling the kind of relationship (friend vs collab vs group member). One kind: "hung out with".
-- Perfect recall. Friendships mentioned only in passing will be missed; that is accepted.
+- Showing the kind of relationship on the site (friend vs collab vs group member). One kind: "hung out with".
+- Perfect recall: friendships the wiki never puts in a sentence linking both pages will be missed.
 
 ## Anti-goals (a failure even if it works)
 
@@ -38,145 +41,163 @@ This is the first of three projects that share the same data:
   someone's list is the worst error, because the later predictor reads this list as "guilt by association".
 - Hub pages (e.g. "Minecraft", "Twitch", "Roblox", "TikTok", which are tracked creator pages) dominating
   everyone's list.
-- Anything that costs money, or runs anywhere but the owner's Mac.
+- Anything that costs money, calls an online AI service, or runs anywhere but the owner's Mac.
+- A slow Sunday: after the first full run, the weekly run must only read new or changed sentences.
 
-## Constraints (from CLAUDE.md and earlier plans)
+## Constraints
 
-- $0: local Python only, static files on Hostinger. No new paid service.
+- $0: local Python only, static files on Hostinger. The model runs on-device; no API calls.
+- Owner's Mac: Apple M1 Pro, 16 GB RAM, ~62 GB free disk.
 - Creators are referenced by stable id (`fandom_<pageid>`), never title or array position.
-- `data/` is gitignored; nothing generated is committed.
-- Fandom text is CC BY-SA; the panel already credits and links each creator's wiki page. Connections are
-  derived facts from those pages, shown with no copied text, so no extra attribution is needed on the panel.
+- `data/` is gitignored; generated files are not committed. Committed eval sets (like `eval/questions.yaml`)
+  are fine.
+- Fandom text is CC BY-SA. The panel already credits and links each creator's wiki page. The site shows
+  names only (no copied text). The committed test set quotes short sentences, so it carries each item's
+  source page URL and a CC BY-SA note in its header.
+- The lightweight CI test group has no torch; heavy imports (here `mlx_lm`) are lazy, inside functions,
+  and tests never load a real model.
 - The weekly DAG: `fetch_dump >> import_dump >> pipeline >> record_changes >> publish`.
-- Measured on the current dump (spike, 2026-12-28, deliberately loose rules): 12,954 candidate links,
-  6,445 of 16,788 live creators with at least one, 4,221 mutual; median 2 per creator, p90 9. Top
-  degrees were hubs (Minecraft 334, Twitch 152, Roblox 134, TikTok 105), and H3h3Productions picked up feud
-  targets (Jordan B Peterson, Keffals) through a too-broad cue word ("with").
+- Measured on the current dump (2026-12-28): ~39,700 candidate mentions (36,500 outside drama sections)
+  across ~27,400 creator pairs. A loose rules-only spike kept 12,954 links, with hubs on top (Minecraft
+  334, Twitch 152, Roblox 134, TikTok 105) and feud targets leaking into H3h3Productions's list (Jordan B
+  Peterson, Keffals). That leak is why the owner chose the AI approach.
 
 ## Approaches considered
 
-- **A. Rules (picked).** Use wiki links between creator pages; drop drama sections and fan lists; keep a
-  link when both pages name each other, or the sentence has a hangout cue word. Free, seconds to run,
-  every link has a visible reason. Misses passing mentions; some errors, caught by the sample review.
-- **B. Rules + a local AI model reading each candidate sentence** (hangout / feud / mention). More accurate,
-  but adds a large local model to the Mac setup and hours per run. Kept as the upgrade if the sample review
-  fails (see "Review").
-- **C. Owner lists cliques by hand.** Cleanest for groups the owner knows; does not cover 21K creators.
+- **A. Rules only.** Wiki links between creator pages, drop drama sections, keep mutual links or links in a
+  sentence with a cue word. Free and instant, but the spike showed feuds leaking through.
+- **B. Rules as a cheap filter + a local AI model reading each candidate sentence (picked by the owner).**
+  More robust on tricky sentences. Costs a one-time ~5 GB model download and a few hours for the first full
+  run; weekly runs read only new sentences.
+- **C. Owner lists cliques by hand.** Does not cover 21K creators.
 
-The owner picked A, with B as the fallback.
+Runtime options within B (my call): **MLX-LM** (Apple's library, installed into the project's uv
+environment, runs in-process: picked); Ollama (a separate app that must be running every Sunday: rejected);
+a zero-shot classifier on the existing torch stack (no new dependency but weaker on nuance like "feuded,
+then made up": rejected).
 
 ## Design
 
-### Data source
+### 1. Candidates (rules, no AI)
 
-The raw wikitext is not in the snapshot (`creators.json` holds the rendered prose only), so connections are
-read from the extracted dump XML, `data/dumps/x/<dump_name>/*.xml`, via `pipeline.wikidump.iter_pages`.
-Redirect pages map alternative titles to their target (a link to a redirect counts as a link to the target).
-A link's target must resolve to a **live creator in the current snapshot** (matched by title → id after
+Source: the extracted dump XML, `data/dumps/x/<dump_name>/*.xml`, via `pipeline.wikidump.iter_pages`
+(the snapshot has rendered prose only, no links or sections). Redirect pages map alternative titles to
+their target. A link's target must resolve to a **live creator in the current snapshot** (title → id after
 redirects; first letter case-insensitive, `_` = space, `#section` dropped). Wiki-deleted creators have no
-page in the dump and get no connections.
+page and get no connections.
 
-### Rules (in order)
+For each live creator page A, walk its wikitext by section (deeper headings belong to their level-2 parent):
 
-For each live creator page A, walk its wikitext by section (level-2 headings, with deeper headings belonging
-to their level-2 parent):
+1. **Skip whole sections** whose heading (or its parent's) matches a *drama* pattern (controversy, feud,
+   lawsuit, allegation, scandal, drama, beef, accusation, criticism, backlash, incident, diss, exposé,
+   response) or a *not-content* pattern (favorite/favourite YouTubers, my favorite pages, references,
+   gallery, notes, licensing, see also, related). Drama sections are skipped even though the model could
+   read them: the safest feud is the one never shown to the model.
+2. **Strip** templates (infoboxes, navboxes, `{{...}}` parameters), tables, galleries and refs, so their
+   links never count.
+3. **Candidates** are `[[wikilinks]]` (not File/Image/Category or other namespaces) resolved to a live
+   creator B ≠ A. Each occurrence is a **mention**: `{from: A, to: B, section, sentence}`. A sentence is split
+   on `.`/`!`/`?` followed by a space, or a line break; each list item is its own sentence. Cut to ~300 chars
+   around the link.
+4. **Drop hubs:** any B on the committed exclusion list (initially the platform/game/company pages the spike
+   surfaced), by creator id. The builder fills it from a top-degree report; adding to it later is cheap.
+   No automatic degree cap: real hubs (PewDiePie, MrBeast) genuinely hang out with many creators.
 
-1. **Skip whole sections** whose heading (at any level, including the parent) matches a *drama* pattern
-   (controversy/controversies, feud, lawsuit, allegation, scandal, drama, beef, accusation, criticism,
-   backlash, incident, diss, exposé, response) or a *not-content* pattern (favorite/favourite YouTubers, my
-   favorite pages, references, gallery, notes, licensing). The exact word lists live in one committed config
-   file so they can be tuned after the review.
-2. **Candidates** are `[[wikilinks]]` (not File/Image/Category or other namespaces) in the remaining text,
-   resolved to a live creator B ≠ A. Templates (infoboxes, navboxes, `{{...}}` parameters), tables,
-   galleries and refs are stripped first, so their links never count. A "See also" / "Related" section is a
-   *not-content* section (rule 1). Bullet and numbered list items stay; each list item is its own
-   "sentence". Everywhere else a sentence is split on `.`/`!`/`?` followed by a space, or a line break.
-3. **Drop hubs:** any B on the committed exclusion list (initially the platform/game/company pages the spike
-   surfaced: Minecraft, Twitch, Roblox, TikTok and similar), by creator id. The builder fills the initial
-   list from a top-degree report; the owner adds to it during the review, and a rerun is cheap. No automatic
-   degree cap: real hubs (PewDiePie, MrBeast) genuinely hang out with many creators.
-4. **Mentions.** Each surviving link occurrence is a *mention* of the pair {A, B}. A mention is *clean*
-   unless its sentence contains a drama word (same drama list as rule 1); a drama mention is kept in
-   `reasons` with `drama: true` but never counts toward keeping the pair. This catches feuds described
-   outside a drama heading.
-5. **Keep** the pair {A, B} if either:
-   - **mutual:** B's page also has a candidate link to A that survived rules 1–3; or
-   - **cue:** the sentence containing the link has a hangout cue: collaborate/collab, friend(s) with / best
-     friend / close friend, member of / members / group / crew / squad, co-host / co-founded / podcast with,
-     roommate, duo, appeared with / alongside, featuring / feat. Plain "with" is **not** a cue.
-   Precisely:
-   - **cue:** at least one clean mention (from either page) has a cue word. A cue pair survives drama
-     elsewhere: creators who collabbed and later feuded did hang out (e.g. Mini Ladd and Terroriser).
-   - **mutual:** each page has at least one clean mention of the other, and **the pair has no drama mention
-     and no link inside a drama section on either page**. Plain mutual links are the weaker evidence, so any
-     sign of a feud drops a mutual-only pair. (Drama-section links are not mentions under rule 1, but the
-     step still notes them per pair for this check.)
-   - A pair that meets both is kind `cue` + `mutual` (stored as `kind: "both"`).
+The word lists and hub ids live in one committed config file (YAML), along with the model settings below.
 
-A connection is undirected. Its **strength** is used only for ordering: `both`, then `mutual`, then `cue`, then by
-the number of surviving mentions across both pages, then by title.
+### 2. Labels (local AI)
 
-### Outputs
+- **Model:** `mlx-community/Qwen2.5-7B-Instruct-4bit` via `mlx-lm` (new dependency, Apple-silicon only,
+  imported lazily). Greedy decoding (temperature 0), so a label is reproducible. If
+  `mlx-community/Qwen2.5-3B-Instruct-4bit` meets the same quality bar on the test set, the config may
+  switch to it (about twice as fast); the builder measures both and records the numbers in `docs/NOTES.md`.
+- **Task:** given creator A's page title, creator B's title, the section heading and the sentence, answer
+  exactly one label:
+  - `hung_out`: they made content together, were in a group/crew/podcast together, co-hosted, collabed,
+    lived together, or are described as friends;
+  - `feud`: conflict, criticism, accusation, diss, drama, a lawsuit, or one exposing/reacting to the other;
+  - `mention`: anything else (named in passing, inspired by, compared to, reacted to without conflict,
+    same game or event).
+  Unparseable output counts as `mention`. The prompt (with a few short examples) is versioned
+  (`prompt_version` in the config).
+- **Cache:** `data/connections/labels.jsonl`, one line per labelled mention, keyed by
+  sha256(model id + prompt version + A title + B title + section + sentence). A run only sends uncached
+  mentions to the model, so the weekly run reads only new or changed sentences. Changing the model or prompt
+  version relabels everything (the slow path, on purpose).
+- **Long runs:** the step prints progress (done/total, rate, ETA) to stderr, appends to the cache as it goes,
+  and can be stopped and resumed without losing work.
 
-- `make connections` → `pipeline/connections.py`. Reads the newest extracted dump (extracting it if needed,
-  as `import_dump` already does) and the current snapshot; writes
+### 3. Pairs
+
+A pair {A, B} is **kept** when at least one mention (from either page) is `hung_out`. A pair with both
+`hung_out` and `feud` mentions is kept (they hung out, then fell out; e.g. Mini Ladd and Terroriser).
+Ordering strength, used only for display order: mutual (both pages have a `hung_out` mention) first, then
+the number of `hung_out` mentions, then title.
+
+### 4. Quality check (replaces the owner's hand-marking)
+
+- **Test set:** `eval/connections_labels.yaml`, ~150 real candidate mentions from the current dump, each
+  with the correct label, hand-labelled during this plan by the implementer (Claude), not the owner.
+  Drawn on purpose to be hard: mentions with collab words, with conflict words outside drama sections,
+  passing mentions, list items, both directions of the same pair, and the known cases (VanossGaming's
+  crew, Markiplier with Bob and Wade, H3h3Productions with Jordan B Peterson and Keffals). Roughly a third
+  each of `hung_out`, `feud`, `mention`. Each item: from/to ids and titles, section, sentence, label,
+  source page URL.
+- **Scoring:** run the configured model on the test set: accuracy, and the **feud leak** = share of `feud`
+  items labelled `hung_out`. Logged to MLflow like the search eval, and written to
+  `data/runs/connections-<date>/report.json` + a short Markdown summary.
+- **Bar:** accuracy ≥ 0.90 **and** at most 1 feud item labelled `hung_out`. Scored once per
+  (model, prompt version, test-set hash) and cached, since greedy labels don't change between runs.
+- **On a fail:** the step does not replace `data/connections/current.json` (the last good list stays live),
+  prints why, and exits 0 so the rest of the Sunday run still goes ahead. The plan's own first run must pass
+  before the site change is published.
+- **Owner's part:** read the Markdown summary (scores, the 25 highest-degree creators, and the full lists
+  for VanossGaming, Markiplier, H3h3Productions and Mini Ladd). No rows to mark.
+
+### 5. Outputs and wiring
+
+- `make connections` → `pipeline/connections.py` (+ helpers as the builder sees fit). Reads the newest
+  extracted dump (extracting it if needed, as `import_dump` already does) and the current snapshot; writes
   `data/connections/current.json`:
-  `{dump, snapshot_sha256, edges: [{a, b, kind: "both"|"mutual"|"cue", mentions: n, reasons: [{from, section, sentence, cue, drama}]}]}`
-  with `a < b` by id, sorted, byte-identical for the same inputs. If the existing file's `dump` and
-  `snapshot_sha256` already match the newest dump and the current snapshot, the step does nothing (the
-  dump parse takes minutes, so the weekly run skips it when neither changed). `reasons` holds every surviving mention
-  (sentence cut to ~200 chars). This file is the shared base for the later map and predictor.
-- **Pipeline wiring:** a `connections` step runs in `make refresh` and in the DAG between `import_dump`
-  and `pipeline`. Its output's sha256 joins `pipeline.run.current_inputs`, so a change in connections
-  triggers a rebuild, and an unchanged one keeps "nothing changed". (Adding the key makes the first run
-  after merge rebuild once; that is expected.)
+  `{dump, snapshot_sha256, model, prompt_version, eval: {accuracy, feud_leak}, edges: [{a, b, mutual, hung_out: n, reasons: [{from, section, sentence, label}]}]}`
+  with `a < b` by id, sorted, byte-identical for the same inputs + cache. Reasons keep every labelled
+  mention of a kept pair (all labels), for the later predictor and for checking.
+- **Skips itself** when `current.json` already matches the newest dump, the current snapshot, the model and
+  the prompt version.
+- **Pipeline wiring:** a `connections` step runs in `make refresh` and as a DAG task between `import_dump`
+  and `pipeline`. The sha256 of `current.json` joins `pipeline.run.current_inputs`, so changed connections
+  trigger a rebuild and unchanged ones keep "nothing changed". (Adding the key makes the first run after
+  merge rebuild once; expected.) The DAG task gets a long timeout for the rare full relabel.
+- **First full run:** done by hand during this plan (`make connections`, a few hours), before merge, so the
+  first Sunday only reads new sentences.
 - **Build:** `build_artifacts` writes `connections.json` = `{id: [ids, strongest first]}` for creators with
-  at least one connection (no reasons, no sentences: small, and no copied wiki text on the site). It is
-  listed in the build manifest like `neighbors.json`.
+  at least one connection (no sentences on the site). Listed in the build manifest like `neighbors.json`.
+  A missing `current.json` gives an empty file, so builds never break.
 - **Site:** the creator panel gets a **"Hung out with"** heading above "Similar creators", listing the
   connected creators as buttons that select them (same look and behaviour as "Similar creators"). Hidden
-  entirely when the creator has none. Shows at most 12, with a "Show all (N)" button when there are more.
-  Loaded lazily with the panel, like `neighbors.json`.
-
-### Review (before anything ships)
-
-- `make connections-sample` (`N=50`, seeded, `SEED=` to redraw) writes a Markdown file to `data/runs/`
-  listing N random connections, **split evenly by kind** (cue-only, mutual-only, both; any remainder goes
-  to the largest kind) so each kind's precision can be judged: both titles, kind, every reason (page, section, sentence) and both wiki
-  links, with a blank "OK / wrong" mark per row. It also lists the 25 highest-degree creators (hub check)
-  and a few named spot checks (VanossGaming, Markiplier, H3h3Productions, Mini Ladd).
-- The owner marks the sample. **Bar:** at most 5 of 50 wrong (90%), and no feud among the wrong ones.
-  Tuning the word lists and hub list is fine; then redraw with a new seed. If one kind is clearly the
-  problem, the config can switch that kind off (`kinds:` list) and the sample is redrawn. A random 50 cannot
-  prove "zero feuds" overall, so the sample file also lists **every** kept pair where either page has a
-  drama section that mentions the other (the riskiest pairs), for the owner to skim. If the bar cannot be
-  met by tuning, stop and come back to approach B (new plan).
-- The site change is merged but **published only after the owner passes the review** (publishing is on
-  the owner's go as always).
+  when the creator has none. At most 12, with "Show all (N)" when there are more. Loaded lazily with the
+  panel, like `neighbors.json`.
 
 ## Decided by the owner
 
 - Connections = "only people they actually hung out with".
-- Approach A, with a ~50-link review; B if A is not good enough.
+- A local AI reads each sentence; a few hours is fine for robustness.
+- The automatic test set replaces the owner's 50 hand-marked links; the owner reads a summary.
 - "Hung out with" lives on each creator in the main galaxy; the connections map is a separate, later plan.
 - The predictor is private and later.
 
 ## My calls (owner can override)
 
-- The panel shows names only, no reasons (keeps copied wiki text off the site; reasons live in the local
-  file and the review).
-- 12 shown, "Show all" beyond; hidden when empty.
-- Review bar 45/50 with zero feuds.
-- Connections only between live creators.
-- Drama handling: a drama sentence never counts; a cue pair survives drama elsewhere, a mutual-only pair
-  does not (see rule 5).
-- Templates, infoboxes, navboxes and tables are ignored; list items count as sentences.
-- The sample is split evenly by kind, plus a full list of the riskiest pairs; a kind can be switched off.
-- The step skips itself when the dump and snapshot are unchanged.
-- Hubs: a committed id list, no degree cap.
+- MLX-LM in-process with Qwen2.5 7B Instruct (4-bit); the 3B version if it meets the same bar.
+- Rules still pre-filter: drama sections, fan lists, templates/infoboxes/tables, hubs never reach the model.
+- Three labels (`hung_out`, `feud`, `mention`); a pair needs one `hung_out` mention; feud-then-friends pairs stay.
+- Bar: accuracy ≥ 0.90 and at most 1 feud labelled as a hangout. A failed run keeps the last good list and
+  doesn't stop the Sunday run.
+- Claude labels the ~150-item test set; it is committed with source URLs.
+- The panel shows names only; 12 shown, "Show all" beyond; hidden when empty. Live creators only.
 
 ## Left to the builder
 
-- Module/function split inside `pipeline/connections.py`, sentence splitting, how the word lists, hub ids and `kinds` are stored
-  (one committed YAML file is preferred), test fixtures (small synthetic wikitext pages).
+- Module split, sentence splitting details, the exact prompt and examples, batching, test fixtures
+  (small synthetic wikitext pages; a fake labeller in tests, never a real model).
 - Exact panel CSS (match "Similar creators").
