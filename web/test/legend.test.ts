@@ -130,3 +130,30 @@ describe("cluster members", () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 });
+
+describe("removed creators", () => {
+  it("member list and count exclude rows the source filters out", () => {
+    const el = document.createElement("div");
+    document.body.replaceChildren(el);
+    const hidden = new Set([2]);
+    const legend = renderLegend(el, clusters, titleOf, vi.fn(), {
+      membersOf: (c) => CLUSTER_OF.flatMap((k, i) => (k === c && !hidden.has(i) ? [i] : [])),
+      titleAt: (i) => TITLES[i],
+      onPickCreator: vi.fn(),
+      onBack: vi.fn(),
+    });
+    legend.showMembers(0);
+    expect(el.querySelector(".members-head")!.textContent).toContain("2 creators");
+    expect(Array.from(el.querySelectorAll("button.member-row")).map((b) => b.textContent)).toEqual(["beta", "zeta"]);
+  });
+
+  it("setSizes shows the visible count on cluster rows", () => {
+    const el = document.createElement("div");
+    document.body.replaceChildren(el);
+    const legend = renderLegend(el, clusters, titleOf, vi.fn());
+    legend.setSizes([49, 200, 100]);
+    const meta = (k: string) => el.querySelector(`button[data-key="${k}"] .meta`)!.textContent;
+    expect(meta("c001")).toBe("49 · e.g. Dream");
+    expect(meta("c002")).toBe("200");
+  });
+});

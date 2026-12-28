@@ -7,6 +7,7 @@ both tests/test_name_lookup.py and worker/test/names.test.ts run.
 from __future__ import annotations
 
 import unicodedata
+from dataclasses import dataclass
 
 CUES: list[list[str]] = [
     ["like"],
@@ -43,15 +44,28 @@ def fold_name(s: str) -> str:
     return "".join(out)
 
 
+@dataclass(frozen=True)
+class NameHit:
+    row: int
+    via: str | None  # the channel name as written when the match came from an alias
+
+
 def build_name_index(
-    titles: list[str], topic_words: set[str] | frozenset[str] = frozenset()
-) -> dict[str, int]:
-    """Folded title -> lowest row with that title; short titles and topic words are left out."""
-    out: dict[str, int] = {}
+    titles: list[str],
+    topic_words: set[str] | frozenset[str] = frozenset(),
+    aliases: list[tuple[int, str]] = (),  # type: ignore[assignment]
+) -> dict[str, NameHit]:
+    """Folded name -> hit. Every title key goes in first (lowest row wins); aliases then fill only
+    keys no title took (lowest row wins among aliases). Short keys and topic words are left out."""
+    out: dict[str, NameHit] = {}
     for row, title in enumerate(titles):
         key = fold_name(title)
         if len(key) >= MIN_TITLE and key not in topic_words and key not in out:
-            out[key] = row
+            out[key] = NameHit(row, None)
+    for row, name in sorted(aliases, key=lambda a: a[0]):
+        key = fold_name(name)
+        if len(key) >= MIN_TITLE and key not in topic_words and key not in out:
+            out[key] = NameHit(row, name)
     return out
 
 
@@ -62,7 +76,7 @@ def _cue_end(words: list[str], i: int) -> int | None:
     return None
 
 
-def find_named_creator(question: str, names: dict[str, int]) -> int | None:
+def find_named_creator(question: str, names: dict[str, NameHit]) -> NameHit | None:
     words = fold_name(question).split()
     while words and words[-1] in FILLER:
         words.pop()
@@ -75,7 +89,7 @@ def find_named_creator(question: str, names: dict[str, int]) -> int | None:
         start = _cue_end(words, i)
         if start is None or start >= len(words):
             continue
-        row = names.get(" ".join(words[start:]))
-        if row is not None:
-            return row
+        hit = names.get(" ".join(words[start:]))
+        if hit is not None:
+            return hit
     return None

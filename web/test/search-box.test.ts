@@ -29,6 +29,21 @@ describe("search box", () => {
     const picked = onPick.mock.calls[0][0];
     key(input, "Enter");
     expect(onPick).toHaveBeenCalledTimes(1);
-    expect(g.ids[picked]).toBe(g.ids[makeSearch(g.titles)("target")[1]]);
+    expect(g.ids[picked]).toBe(g.ids[makeSearch(g.titles)("target")[1].row]);
+  });
+
+  it("shows via <name> for alias hits", () => {
+    const g = toGalaxy("v1", { ...NODES, alias_row: [1], alias: ["Cold Ones"] }, CLUSTERS);
+    const el = document.createElement("div");
+    const onPick = vi.fn();
+    mountSearchBox(el, g, makeSearch(g.titles, g.aliases), onPick);
+    const input = el.querySelector("input")!;
+    input.value = "cold ones";
+    input.dispatchEvent(new Event("input"));
+    const items = el.querySelectorAll("li");
+    expect(items.length).toBe(1);
+    expect(items[0].textContent).toContain("via Cold Ones");
+    key(input, "Enter");
+    expect(onPick).toHaveBeenCalledWith(1);
   });
 });

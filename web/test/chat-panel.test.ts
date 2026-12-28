@@ -75,7 +75,7 @@ describe("chat panel", () => {
   });
 
   it("titles similar-to results and offers a topic search instead", async () => {
-    const ask = vi.fn(async () => ok({ kind: "similar", about: { id: "fandom_1", title: "Alpha" } }));
+    const ask = vi.fn(async () => ok({ kind: "similar", about: { id: "fandom_1", title: "Alpha", via: null } }));
     const { region, submit, onPick } = mount(ask);
     await submit("like alpha");
     const head = region.querySelector(".chat-head")!;
@@ -84,6 +84,37 @@ describe("chat panel", () => {
     expect(onPick).toHaveBeenCalledWith(0);
     region.querySelector<HTMLButtonElement>("button.as-topic")!.click();
     expect(ask).toHaveBeenLastCalledWith("like alpha", true);
+  });
+
+  it("shows via <channel> under the title when the match came from an alias", async () => {
+    const { region, submit } = mount(async () =>
+      ok({ kind: "similar", about: { id: "fandom_1", title: "Alpha", via: "Cold Ones" }, results: [hit("fandom_2", "Beta")] }),
+    );
+    await submit("like cold ones");
+    expect(region.querySelector(".chat-head")!.textContent).toContain("via Cold Ones");
+  });
+
+  it("shows no via when it is null or missing (older Worker)", async () => {
+    for (const about of [
+      { id: "fandom_1", title: "Alpha", via: null },
+      { id: "fandom_1", title: "Alpha" },
+    ]) {
+      const { region, submit } = mount(async () => ok({ kind: "similar", about: about as never }));
+      await submit("like alpha");
+      expect(region.textContent).not.toContain("via");
+    }
+  });
+
+  it("tags results removed from the wiki", async () => {
+    const g0 = toGalaxy("v", { ...NODES, removed: [1], alias_row: [], alias: [] }, CLUSTERS);
+    const el = document.createElement("aside");
+    mountChatPanel(el, g0, async () => ok(), vi.fn());
+    el.querySelector("input")!.value = "music";
+    el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    const buttons = [...el.querySelectorAll("button.result")];
+    expect(buttons[0].textContent).toContain("Removed from wiki");
+    expect(buttons[1].textContent).not.toContain("Removed from wiki");
   });
 
   it("says when nothing matched", async () => {

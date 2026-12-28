@@ -32,6 +32,42 @@ def test_protected_topic_words_survive():
     assert clean_text(rec, PROTECTED) == "is a channel about Minecraft maps."
 
 
+def test_channel_names_removed():
+    rec = {
+        "title": "Anything4views",
+        "description": "Anything4views is a YouTuber. He is the co-host of Cold Ones with maxmoefoe.",
+        "channels": [{"name": "Cold Ones"}],
+    }
+    out = clean_text(rec, PROTECTED)
+    assert "Cold" not in out and "Ones" not in out
+    assert "co-host" in out and "maxmoefoe" in out
+
+
+def test_protected_channel_word_kept():
+    rec = {
+        "title": "Someone",
+        "description": "Someone is a creator. He plays Minecraft every day.",
+        "channels": [{"name": "Minecraft"}],
+    }
+    assert "Minecraft" in clean_text(rec, PROTECTED)
+
+
+def test_multiword_protected_channel_name_removed_whole():
+    rec = {
+        "title": "Someone",
+        "description": "Someone is a creator. He runs Minecraft Daily and plays Minecraft.",
+        "channels": [{"name": "Minecraft Daily"}],
+    }
+    out = clean_text(rec, PROTECTED)
+    assert "Minecraft Daily" not in out and "plays Minecraft" in out
+
+
+def test_missing_or_empty_channels_ok():
+    base = {"title": "Zed", "description": "Zed is a creator of Cold Ones."}
+    assert clean_text(base, PROTECTED) == clean_text({**base, "channels": []}, PROTECTED)
+    assert clean_text({**base, "channels": None}, PROTECTED) == clean_text(base, PROTECTED)
+
+
 def test_no_lead_verb_keeps_text_but_drops_title():
     rec = {"title": "Bob", "description": "Bob uploads cooking videos weekly"}
     assert clean_text(rec, PROTECTED) == "uploads cooking videos weekly"

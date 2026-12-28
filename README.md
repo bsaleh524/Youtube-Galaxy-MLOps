@@ -2,7 +2,7 @@
 
 An explorable map of ~20,800 YouTube creators, grouped by how similar their wiki descriptions are, plus a chat box that answers questions about them. Hobby project, built to run for **$0/month**, with Airflow and MLflow doing the real MLOps work on a home machine.
 
-> **Status (2026-11-24): map and chat search are live** at spookypharaoh.com/galaxy/ (not announced yet). The chat answers in `search` mode; `ask` mode is not built (issue #8). Plan 5 (eval set, MLflow tracking, quality gate before publish) is built; see [Quality gate](#quality-gate). The repo was originally a Kubernetes/Oracle Cloud stack (see [`archive/`](archive/)). Commands marked *(planned)* don't exist yet.
+> **Status (2026-12-27): a weekly dump refresh (`make refresh`, Airflow DAG `galaxy_refresh`) is built; the first Wikitubia import is built locally and awaits publish. Map and chat search are live** at spookypharaoh.com/galaxy/ (not announced yet). The chat answers in `search` mode; `ask` mode is not built (issue #8). Plan 5 (eval set, MLflow tracking, quality gate before publish) is built; see [Quality gate](#quality-gate). The repo was originally a Kubernetes/Oracle Cloud stack (see [`archive/`](archive/)). Commands marked *(planned)* don't exist yet.
 
 ---
 
@@ -190,6 +190,10 @@ The first run can reuse the 20,807-creator dataset already scraped in the siblin
 
 How creators are embedded and how each version scored: [docs/EMBEDDINGS.md](docs/EMBEDDINGS.md). Naming clusters (one-shot with a chat assistant, or by hand): [docs/NAMING_CLUSTERS.md](docs/NAMING_CLUSTERS.md).
 
+## Weekly refresh
+
+The Airflow DAG `galaxy_refresh` (`dags/galaxy_refresh.py`) runs every Sunday at 06:00 local time (`start_airflow.sh` sets `AIRFLOW__CORE__DEFAULT_TIMEZONE=system`, so the schedule follows this machine's clock) while `make airflow` is running (the machine must be awake). Tasks: `fetch_dump` > `import_dump` > `pipeline` > `record_changes` > `publish`. `publish` asks `make needs-publish`, which reads the live `galaxy/manifest.json` (read-only) and prints `publish` when the newest build that passed its gate is newer than the live one, or `publish-changes` (only the Data changes list) otherwise; the task then runs that target. So a build whose publish failed goes up the next Sunday, and if the server can't be read the task fails instead of guessing. A failing quality gate stops the run before anything is recorded or published, and so does every rerun from the same inputs: `make pipeline` skips only when the matching build passed its gate. Test it with `make test-dag`.
+
 ## Rerunning things
 
 Common jobs after the first setup. Every recipe ends the same way:
@@ -218,7 +222,7 @@ make import-names FILE=data/naming/names_reply.txt         # merge into data/clu
 
 **The chat Worker follows the site.** Once `WORKER_URL` is in `.env`, every `make publish` redeploys the Worker with the same build first and checks it. If you roll the site back, also run `uv run python -m pipeline.publish worker --version <VERSION>` (docs/DEPLOY.md).
 
-**Weekly data refresh.** `make pipeline` re-embeds only changed creators, places them in the existing clusters (keys and names don't change), and builds. If nothing changed, it skips; use `FORCE=1` to rebuild anyway. Then preview and publish.
+**Weekly data refresh.** `make refresh` runs `fetch-dump`, `import-dump`, `pipeline` and `record-changes` in order: it checks Wikitubia for a new dump, imports it, re-embeds only changed creators, places them in the existing clusters (keys and names don't change), builds, scores and gates, then records this week's Data changes entry. If nothing changed and that build passed its gate, the pipeline skips; if it failed the gate (or was never gated), `make pipeline` stops with an error naming the build instead. Use `FORCE=1` with `make pipeline` to rebuild anyway. If several dumps were imported since the last entry, `record-changes` merges them into one entry. Then preview and publish.
 
 **Re-cluster** (after a big data change or new embedding rules):
 

@@ -18,6 +18,15 @@ export interface Manifest {
   chat?: { url: string }; // set when the chat Worker is deployed (WORKER_URL at build time)
 }
 
+export interface ChangeEntry {
+  date: string; // YYYY-MM-DD, the Sunday the map was refreshed
+  dump: string | null;
+  first_import: boolean;
+  added: { id: string; title: string }[];
+  deleted: { id: string; title: string }[];
+  updated: number;
+}
+
 export interface ClusterInfo {
   key: string;
   name: string;
@@ -31,12 +40,22 @@ export interface ClusterInfo {
   cz3: number | null;
 }
 
+export interface Channel {
+  name: string;
+  url: string;
+  thumbnail: string | null;
+  status: string;
+}
+
 export interface Detail {
   bio: string;
-  source_url: string;
+  source_url: string; // the archive link when wiki_status is "deleted"
   youtube_url: string | null;
   thumbnail: string | null;
   missing_from_wiki_since?: string;
+  channels?: Channel[]; // missing in old builds
+  wiki_status?: "live" | "deleted"; // missing in old builds: treat as live
+  deleted_seen?: string; // YYYY-MM-DD
 }
 
 export interface Galaxy {
@@ -48,6 +67,8 @@ export interface Galaxy {
   pos3: Float32Array; // n*3
   clusters: ClusterInfo[];
   index: Map<string, number>;
+  removed: Set<number>; // rows of creators removed from the wiki
+  aliases: { row: number; name: string }[]; // channel names that also find a creator
 }
 
 export interface NodesJson {
@@ -59,6 +80,9 @@ export interface NodesJson {
   x3: number[];
   y3: number[];
   z3: number[];
+  removed?: number[]; // missing in old builds
+  alias_row?: number[];
+  alias?: string[];
 }
 
 export class DataError extends Error {
@@ -118,7 +142,12 @@ export function toGalaxy(version: string, nodes: NodesJson, clusters: ClusterInf
     pos3[i * 3 + 2] = nodes.z3[i];
     index.set(nodes.id[i], i);
   }
-  return { version, ids: nodes.id, titles: nodes.title, cluster, pos2, pos3, clusters, index };
+  const aliasRows = nodes.alias_row ?? [];
+  const aliasNames = nodes.alias ?? [];
+  if (aliasRows.length !== aliasNames.length) throw new DataError('nodes.json "alias" columns have different lengths');
+  const aliases = aliasRows.map((row, k) => ({ row, name: aliasNames[k] }));
+  const removed = new Set(nodes.removed ?? []);
+  return { version, ids: nodes.id, titles: nodes.title, cluster, pos2, pos3, clusters, index, removed, aliases };
 }
 
 export async function loadGalaxy(fetchFn: typeof fetch, base: string, manifest: Manifest): Promise<Galaxy> {
@@ -152,4 +181,14 @@ export function createLoader(fetchFn: typeof fetch, base: string, version: strin
     neighbors: () => once(p.neighbors),
     details: (key) => once(p.details(key)),
   };
+}
+
+/** The weekly "Data changes" history. It is optional: a missing or invalid file gives null, never an error. */
+export async function loadChanges(fetchFn: typeof fetch, base: string): Promise<ChangeEntry[] | null> {
+  try {
+    const data = await getJson<unknown>(fetchFn, `${base}changes.json`, { cache: "no-store" });
+    return Array.isArray(data) ? (data as ChangeEntry[]) : null;
+  } catch {
+    return null;
+  }
 }

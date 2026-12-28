@@ -23,6 +23,8 @@ pipeline = [
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
     "tqdm>=4.66",
+    "py7zr==1.1.5",
+    "mwparserfromhell==0.7.3",
 ]
 dev = [
     "pytest>=8.0",
@@ -38,6 +40,8 @@ ci = [
     "python-dotenv>=1.0",
     "pytest>=8.0",
     "ruff>=0.4",
+    "py7zr==1.1.5",
+    "mwparserfromhell==0.7.3",
 ]
 
 [tool.uv]

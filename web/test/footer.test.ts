@@ -32,4 +32,20 @@ describe("footer", () => {
     expect(el.textContent).toContain("Last updated 18 Nov 2026");
     expect(el.textContent).toContain("20,807 creators");
   });
+
+  it("says the map updates weekly", () => {
+    const el = document.createElement("footer");
+    renderFooter(el, M);
+    expect(el.textContent).toContain("Updates weekly, every Sunday");
+    expect(el.querySelector("button")).toBeNull();
+  });
+
+  it("offers a Data changes button when a handler is given", () => {
+    const el = document.createElement("footer");
+    let n = 0;
+    renderFooter(el, M, () => n++);
+    el.querySelector("button")!.click();
+    expect(el.querySelector("button")!.textContent).toBe("Data changes");
+    expect(n).toBe(1);
+  });
 });

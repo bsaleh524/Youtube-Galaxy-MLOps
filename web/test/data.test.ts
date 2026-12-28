@@ -41,6 +41,21 @@ describe("toGalaxy", () => {
     expect(g.version).toBe("v1");
   });
 
+  it("loads removed rows and aliases from nodes.json", () => {
+    const g = toGalaxy("v1", { ...NODES, removed: [1], alias_row: [0, 2], alias: ["Old Alpha", "G2"] }, CLUSTERS);
+    expect(g.removed).toEqual(new Set([1]));
+    expect(g.aliases).toEqual([
+      { row: 0, name: "Old Alpha" },
+      { row: 2, name: "G2" },
+    ]);
+  });
+
+  it("loads an old nodes.json without removed or alias as empty", () => {
+    const g = toGalaxy("v1", NODES, CLUSTERS);
+    expect(g.removed.size).toBe(0);
+    expect(g.aliases).toEqual([]);
+  });
+
   it("throws when a column has a different length", () => {
     expect(() => toGalaxy("v1", { ...NODES, y2: [1, 2] }, CLUSTERS)).toThrow(DataError);
   });
@@ -82,5 +97,19 @@ describe("createLoader", () => {
   it("turns a network error into a DataError", async () => {
     const { fn } = fakeFetch({ "/g/data/v1/neighbors.json": new TypeError("offline") });
     await expect(createLoader(fn, "/g/", "v1").neighbors()).rejects.toThrow(DataError);
+  });
+});
+
+describe("loadChanges", () => {
+  it("returns the entries", async () => {
+    const { loadChanges } = await import("../src/data");
+    const { fn } = fakeFetch({ "/galaxy/changes.json": [{ date: "2026-11-29" }] });
+    expect(await loadChanges(fn, "/galaxy/")).toEqual([{ date: "2026-11-29" }]);
+  });
+  it("is null on a 404, a network error or a non-array", async () => {
+    const { loadChanges } = await import("../src/data");
+    expect(await loadChanges(fakeFetch({}).fn, "/galaxy/")).toBeNull();
+    expect(await loadChanges(fakeFetch({ "/galaxy/changes.json": new Error("x") }).fn, "/galaxy/")).toBeNull();
+    expect(await loadChanges(fakeFetch({ "/galaxy/changes.json": { a: 1 } }).fn, "/galaxy/")).toBeNull();
   });
 });

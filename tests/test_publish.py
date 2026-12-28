@@ -608,3 +608,118 @@ def test_worker_deploy_is_gated(tmp_path, build_dir, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(publish, "_publish_worker", lambda *a: pytest.fail("deployed without a gate"))
     assert publish.main(["worker"]) == 1
+
+
+def test_publish_changes_uploads_only_changes_json(tmp_path, build_dir, dist_dir, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(publish, "ARTIFACTS_SUBDIR", Path("artifacts/galaxy"))
+    _write(tmp_path / "changes.json", "[]")
+    out = tmp_path / "stage"
+    assert publish.main(["changes", "--to-dir", str(out)]) == 0
+    assert [p.name for p in out.rglob("*") if p.is_file()] == ["changes.json"]
+
+
+def test_publish_changes_needs_the_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert publish.main(["changes", "--to-dir", str(tmp_path / "stage")]) == 1
+    assert "make record-changes" in capsys.readouterr().err
+
+
+def test_galaxy_includes_changes_json_before_manifest(tmp_path, build_dir):
+    ch = _write(tmp_path / "changes.json", "[]")
+    paths = [p for p, _ in galaxy_files(build_dir, None, changes=ch)]
+    assert paths[-2:] == ["changes.json", "manifest.json"]
+    assert "changes.json" not in [p for p, _ in galaxy_files(build_dir, None)]
+
+
+def test_publish_changes_uploads_newest_twelve_and_leaves_the_data_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    entries = [{"date": f"2026-12-{d:02d}", "dump": None, "first_import": False, "added": [], "deleted": [],
+                "updated": 0} for d in range(15, 0, -1)]
+    src = _write(tmp_path / "changes.json", json.dumps(entries))
+    before = src.read_bytes()
+    out = tmp_path / "stage"
+    assert publish.main(["changes", "--to-dir", str(out)]) == 0
+    sent = json.loads((out / "changes.json").read_text(encoding="utf-8"))
+    assert len(sent) == 12 and sent[0]["date"] == "2026-12-15" and sent[-1]["date"] == "2026-12-04"
+    assert src.read_bytes() == before
+
+
+def test_galaxy_files_stages_only_twelve_changes(tmp_path, build_dir):
+    entries = [{"date": f"2026-12-{d:02d}"} for d in range(15, 0, -1)]
+    ch = _write(tmp_path / "changes.json", json.dumps(entries))
+    local = dict(galaxy_files(build_dir, None, changes=ch))["changes.json"]
+    assert len(json.loads(local.read_text(encoding="utf-8"))) == 12
+    assert len(json.loads(ch.read_text(encoding="utf-8"))) == 15
+
+
+# ---------------------------------------------------------------- needs-publish (the Sunday DAG's choice)
+
+OLD, NEW = "20261201-000000-aaaaaaaa", "20261208-000000-bbbbbbbb"
+
+
+def _gated_build(tmp_path, version, passed):
+    _write(tmp_path / "artifacts" / "galaxy" / version / "manifest.json", json.dumps({"version": version}))
+    checks = [{"name": "recall", "passed": passed}]
+    _write(tmp_path / "runs" / f"eval-{version}" / "gate.json",
+           json.dumps({"version": version, "passed": passed, "checks": checks}))
+
+
+def _decide(tmp_path, live):
+    remote = LocalRemote(tmp_path / "remote")
+    if live is not None:
+        _write(tmp_path / "remote" / "galaxy" / "manifest.json", json.dumps({"version": live}))
+    s = _settings(data_dir=tmp_path)
+    return publish.publish_decision(s, tmp_path / "artifacts" / "galaxy", remote, "galaxy")
+
+
+def test_needs_publish_when_newest_passed_build_is_not_live(tmp_path):
+    _gated_build(tmp_path, OLD, True)
+    _gated_build(tmp_path, NEW, True)
+    assert _decide(tmp_path, live=OLD) == "publish"
+
+
+def test_needs_publish_changes_only_when_newest_passed_build_is_live(tmp_path):
+    _gated_build(tmp_path, OLD, True)
+    _gated_build(tmp_path, NEW, True)
+    assert _decide(tmp_path, live=NEW) == "publish-changes"
+
+
+def test_needs_publish_ignores_failed_builds(tmp_path):
+    _gated_build(tmp_path, OLD, True)
+    _gated_build(tmp_path, NEW, False)
+    assert _decide(tmp_path, live=OLD) == "publish-changes"
+
+
+def test_needs_publish_never_goes_back_past_the_live_build(tmp_path):
+    # NEW went live by hand with --no-gate (or the owner rolled forward); an older passed build must not replace it
+    _gated_build(tmp_path, OLD, True)
+    _gated_build(tmp_path, NEW, False)
+    assert _decide(tmp_path, live=NEW) == "publish-changes"
+
+
+def test_needs_publish_fails_when_live_version_is_unreadable(tmp_path):
+    _gated_build(tmp_path, NEW, True)
+    with pytest.raises(RuntimeError, match="live version"):
+        _decide(tmp_path, live=None)
+
+
+def test_needs_publish_cli_prints_only_the_target(tmp_path, monkeypatch, capsys):
+    _gated_build(tmp_path, OLD, True)
+    _gated_build(tmp_path, NEW, True)
+    remote = tmp_path / "remote"
+    _write(remote / "manifest.json", json.dumps({"version": OLD}))
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert publish.main(["needs-publish", "--to-dir", str(remote)]) == 0
+    assert capsys.readouterr().out == "publish\n"
+    _write(remote / "manifest.json", json.dumps({"version": NEW}))
+    assert publish.main(["needs-publish", "--to-dir", str(remote)]) == 0
+    assert capsys.readouterr().out == "publish-changes\n"
+
+
+def test_needs_publish_cli_fails_without_a_live_manifest(tmp_path, monkeypatch, capsys):
+    _gated_build(tmp_path, NEW, True)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert publish.main(["needs-publish", "--to-dir", str(tmp_path / "empty")]) == 1
+    out = capsys.readouterr()
+    assert out.out == "" and "live version" in out.err

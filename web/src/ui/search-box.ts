@@ -1,10 +1,11 @@
 import type { Galaxy } from "../data";
+import type { SearchHit } from "../search";
 
 /** ARIA combobox over creator titles. Arrow keys move, Enter picks, Escape closes. */
 export function mountSearchBox(
   el: HTMLElement,
   g: Galaxy,
-  search: (q: string, limit?: number) => number[],
+  search: (q: string, limit?: number) => SearchHit[],
   onPick: (i: number) => void,
 ): { focus(): void } {
   el.replaceChildren();
@@ -25,7 +26,7 @@ export function mountSearchBox(
   list.hidden = true;
   el.append(input, list);
 
-  let results: number[] = [];
+  let results: SearchHit[] = [];
   let active = -1;
 
   function close() {
@@ -46,7 +47,7 @@ export function mountSearchBox(
   }
 
   function pick(k: number) {
-    const i = results[k];
+    const i = results[k]?.row;
     if (i === undefined) return;
     input.value = g.titles[i];
     close();
@@ -56,7 +57,7 @@ export function mountSearchBox(
   input.addEventListener("input", () => {
     results = search(input.value, 10);
     list.replaceChildren(
-      ...results.map((i, k) => {
+      ...results.map(({ row: i, via }, k) => {
         const li = document.createElement("li");
         li.id = `search-opt-${k}`;
         li.setAttribute("role", "option");
@@ -66,7 +67,14 @@ export function mountSearchBox(
         const c = document.createElement("span");
         c.className = "sub";
         c.textContent = g.clusters[g.cluster[i]].name;
-        li.append(t, c);
+        li.append(t);
+        if (via) {
+          const v = document.createElement("span");
+          v.className = "via";
+          v.textContent = `via ${via}`;
+          li.append(v);
+        }
+        li.append(c);
         li.addEventListener("mousedown", (e) => {
           e.preventDefault(); // keep focus in the input
           pick(k);

@@ -9,7 +9,7 @@ import {
   parseIndex,
   parseMeta,
 } from "./format";
-import { buildNameIndex } from "./names";
+import { buildNameIndex, type NameHit } from "./names";
 
 export interface IndexManifest {
   version: string;
@@ -17,6 +17,7 @@ export interface IndexManifest {
   dim: number;
   k: number;
   model: string;
+  aliases?: [number, string][]; // [meta.bin row, other channel name]; absent in older builds
   topic_words?: string[]; // folded words in >= 5% of bios; never treated as creator names
 }
 
@@ -25,7 +26,7 @@ export interface LoadedIndex {
   index: IndexView;
   centroids: CentroidsView;
   meta: MetaView;
-  names: Map<string, number>; // folded title -> row (src/names.ts)
+  names: Map<string, NameHit>; // folded title or alias -> hit (src/names.ts)
 }
 
 let cached: Promise<LoadedIndex> | null = null;
@@ -78,7 +79,7 @@ export function assemble(
     centroids: parseCentroids(centroids),
     meta: parseMeta(meta),
   });
-  return { ...parts, names: buildNameIndex(parts.meta, new Set(manifest.topic_words ?? [])) };
+  return { ...parts, names: buildNameIndex(parts.meta, new Set(manifest.topic_words ?? []), manifest.aliases ?? []) };
 }
 
 export function getIndex(env: Env): Promise<LoadedIndex> {

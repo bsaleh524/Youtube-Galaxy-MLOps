@@ -70,7 +70,9 @@ export function mountChatPanel(
     sw.style.background = info.colour;
     const meta = el("span", "cluster");
     meta.append(sw, document.createTextNode(info.name));
-    b.append(el("span", "title", g.titles[i]), meta, el("span", "snippet", snippet));
+    b.append(el("span", "title", g.titles[i]), meta);
+    if (g.removed.has(i)) b.append(el("span", "removed-tag", "Removed from wiki"));
+    b.append(el("span", "snippet", snippet));
     b.addEventListener("click", () => onPick(i));
     return b;
   }
@@ -92,6 +94,7 @@ export function mountChatPanel(
         b.addEventListener("click", () => onPick(j));
         h.append(b);
       }
+      if (r.about.via) h.append(el("span", "via", `via ${r.about.via}`));
       const instead = el("button", "as-topic", `Search “${q}” as a topic instead`);
       instead.type = "button";
       instead.addEventListener("click", () => void run(q, true));

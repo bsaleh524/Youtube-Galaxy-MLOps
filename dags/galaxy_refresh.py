@@ -1,0 +1,47 @@
+"""Weekly refresh: fetch the Wikitubia dump, import it, run the pipeline, record the
+Data changes entry, then publish. Thin on purpose: every step is a `make` target.
+
+Imports only Airflow and the standard library (Airflow has its own venv).
+"""
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.sdk import DAG
+
+REPO = str(Path(__file__).resolve().parent.parent)
+
+
+# `needs-publish` reads the live manifest and prints `publish` (the newest gate-passed build is newer
+# than what is live) or `publish-changes`. It fails when the server can't be read: no guessing.
+PUBLISH_CMD = """\
+target=$(make -s needs-publish) || exit 1
+case "$target" in
+  publish|publish-changes) exec make -s "$target" ;;
+  *) echo "needs-publish printed an unexpected target: '$target'" >&2; exit 1 ;;
+esac
+"""
+
+
+def _make(task_id: str, target: str, **kwargs) -> BashOperator:
+    return BashOperator(task_id=task_id, bash_command=f"make -s {target}", cwd=REPO, **kwargs)
+
+
+with DAG(
+    dag_id="galaxy_refresh",
+    schedule="0 6 * * 0",  # Sunday 06:00 local
+    start_date=datetime(2026, 12, 1),
+    catchup=False,
+    max_active_runs=1,
+    tags=["galaxy"],
+) as dag:
+    fetch_dump = _make("fetch_dump", "fetch-dump")
+    import_dump = _make("import_dump", "import-dump")
+    # A failing quality gate exits non-zero, which stops the run (no changes entry, no publish).
+    # A rerun from the same inputs fails again (it never "skips" a failed build).
+    # One retry as a backstop for a flaky step (embeddings are cached, so a retry is cheap).
+    pipeline = _make("pipeline", "pipeline", retries=1, retry_delay=timedelta(minutes=5))
+    record_changes = _make("record_changes", "record-changes")
+    publish = BashOperator(task_id="publish", bash_command=PUBLISH_CMD, cwd=REPO)
+
+    fetch_dump >> import_dump >> pipeline >> record_changes >> publish

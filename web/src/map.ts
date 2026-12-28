@@ -19,6 +19,8 @@ export interface GalaxyMap {
   flyTo(i: number): void;
   flyToPoint(xy: number[]): void;
   setPerformance(on: boolean): void;
+  /** Show or hide creators removed from the wiki (hidden ones are not drawn or hoverable). */
+  setRemoved(show: boolean): void;
   destroy(): void;
 }
 
@@ -29,7 +31,10 @@ type ViewState = Record<string, any>;
 export function createMap(parent: HTMLDivElement, g: Galaxy, h: MapHandlers): GalaxyMap {
   let mode: Mode = "2d";
   let performance = false;
-  let colours = fillColours(g, null);
+  let showRemoved = false;
+  let focus: Focus | null = null;
+  let colours = fillColours(g, null, undefined, showRemoved);
+  const pickable = (i: number) => i >= 0 && (showRemoved || !g.removed.has(i));
   let links: { from: number | null; to: number[] } = { from: null, to: [] };
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const box = { "2d": bounds(g.pos2, 2), "3d": bounds(g.pos3, 3) };
@@ -54,8 +59,8 @@ export function createMap(parent: HTMLDivElement, g: Galaxy, h: MapHandlers): Ga
       viewState = vs as ViewState;
       return vs;
     },
-    onHover: (info) => h.onHover(info.index >= 0 ? info.index : null, info.x, info.y),
-    onClick: (info) => h.onClick(info.index >= 0 ? info.index : null),
+    onHover: (info) => h.onHover(pickable(info.index) ? info.index : null, info.x, info.y),
+    onClick: (info) => h.onClick(pickable(info.index) ? info.index : null),
     getCursor: ({ isHovering }) => (isHovering ? "pointer" : "grab"),
   });
 
@@ -143,7 +148,13 @@ export function createMap(parent: HTMLDivElement, g: Galaxy, h: MapHandlers): Ga
       render();
     },
     setFocus(f) {
-      colours = fillColours(g, f); // new buffer, so deck re-uploads the colours
+      focus = f;
+      colours = fillColours(g, focus, undefined, showRemoved); // new buffer, so deck re-uploads the colours
+      render();
+    },
+    setRemoved(show) {
+      showRemoved = show;
+      colours = fillColours(g, focus, undefined, showRemoved);
       render();
     },
     setLinks(from, to) {

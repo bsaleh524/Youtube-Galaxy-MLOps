@@ -46,7 +46,7 @@ export interface ChatOk {
   status: "ok";
   mode: "search";
   kind: "topic" | "similar";
-  about: { id: string; title: string } | null;
+  about: { id: string; title: string; via: string | null } | null;
   results: ChatHit[];
   index_version: string;
 }
@@ -63,8 +63,9 @@ export async function searchChat(
   forceTopic = false,
 ): Promise<ChatOk> {
   const { centroids, index, manifest } = loaded;
-  const named = forceTopic ? null : findNamedCreator(question, loaded.names);
-  if (named !== null) {
+  const hitName = forceTopic ? null : findNamedCreator(question, loaded.names);
+  if (hitName !== null) {
+    const named = hitName.row;
     const about = readRecord(loaded.meta, named);
     const hits = twoStageSearch(creatorVector(index, named), centroids, index, { k: RESULTS + 1 })
       .filter((h) => h.row !== named)
@@ -75,7 +76,7 @@ export async function searchChat(
       status: "ok",
       mode: "search",
       kind: "similar",
-      about: { id: about.id, title: about.title },
+      about: { id: about.id, title: about.title, via: hitName.via },
       results: hits,
       index_version: manifest.version,
     };

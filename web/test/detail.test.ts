@@ -103,6 +103,68 @@ describe("detail panel", () => {
   });
 });
 
+describe("detail panel channels and removal", () => {
+  const CH = (name: string, url: string, thumbnail: string | null = null) => ({ name, url, thumbnail, status: "active" });
+
+  it("lists several channels with names, links and status", () => {
+    const { el } = render({
+      detail: {
+        ...DETAIL,
+        channels: [
+          CH("Train Guy", "https://www.youtube.com/channel/UC1", "https://yt3.example/a.jpg"),
+          CH("Train Guy Live", "https://www.youtube.com/channel/UC2"),
+        ],
+      },
+    });
+    const list = el.querySelector(".channels")!;
+    expect(list.querySelector("h3")?.textContent ?? el.textContent).toContain("Channels");
+    const a = Array.from(list.querySelectorAll("a"));
+    expect(a.map((x) => x.textContent)).toEqual(["Train Guy", "Train Guy Live"]);
+    expect(a[1].href).toBe("https://www.youtube.com/channel/UC2");
+    expect(a[1].rel).toBe("noopener noreferrer");
+    expect(list.textContent).toContain("active");
+    expect(list.querySelectorAll("img").length).toBe(1);
+  });
+
+  it("lists one channel whose name differs from the title", () => {
+    const { el } = render({ detail: { ...DETAIL, channels: [CH("Rail Hour", "https://www.youtube.com/channel/UC1")] } });
+    expect(el.querySelector(".channels")).not.toBeNull();
+  });
+
+  it("shows no list for one channel named like the title", () => {
+    const { el } = render({ detail: { ...DETAIL, channels: [CH("Train Guy", "https://www.youtube.com/channel/UC1")] } });
+    expect(el.querySelector(".channels")).toBeNull();
+    expect(el.textContent).not.toContain("Channels");
+  });
+
+  it("never links a channel with an unsafe url", () => {
+    const { el } = render({
+      detail: { ...DETAIL, channels: [CH("A", "javascript:alert(1)"), CH("B", "https://www.youtube.com/channel/UC2")] },
+    });
+    expect(el.querySelector(".channels")!.innerHTML).not.toContain("javascript:");
+  });
+
+  it("shows the removed badge and archive link text for deleted creators", () => {
+    const { el } = render({
+      detail: {
+        ...DETAIL,
+        wiki_status: "deleted",
+        deleted_seen: "2026-12-20",
+        source_url: "https://web.archive.org/web/2026/https://youtube.fandom.com/wiki/Train_Guy",
+      },
+    });
+    expect(el.textContent).toContain("Removed from Wikitubia (noticed 2026-12-20)");
+    const a = links(el).find((l) => l.textContent === "Archived wiki page")!;
+    expect(a.href).toContain("web.archive.org");
+    expect(links(el).some((l) => l.textContent === "Read on the YouTube Wiki")).toBe(false);
+  });
+
+  it("shows no badge for live or old details", () => {
+    expect(render().el.textContent).not.toContain("Removed from Wikitubia");
+    expect(render({ detail: { ...DETAIL, wiki_status: "live" } }).el.textContent).not.toContain("Removed from Wikitubia");
+  });
+});
+
 describe("detail panel links from wiki data", () => {
   it("never renders a non-http(s) link", () => {
     const { el } = render({
