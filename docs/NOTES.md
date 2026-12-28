@@ -23,7 +23,7 @@ Every external fact the build relies on is listed here with its source and the d
 | LLM deprecations | On **2026-11-20**: `llama-3.2-1b-instruct`, `llama-3.2-3b-instruct`, `llama-3.1-8b-instruct-fp8` and 13 others are retired (HTTP 410, code 5028). Not listed: mistral-7b, granite-4.0-h-micro, bge-small. Suggested small replacements: `gemma-4-26b-a4b-it`, `qwen3.8-27b`. | https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/ | 2026-11-15 |
 | Workers AI REST | `POST https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/ai/run/<model>` with `Authorization: Bearer $TOKEN` | https://developers.cloudflare.com/workers-ai/models/llama-3.2-3b-instruct/ | 2026-11-15 |
 | Rate Limiting binding | `ratelimits: [{name, namespace_id, simple: {limit, period}}]`; period must be 10 or 60 s; per-location, eventually consistent (a loose filter). **Free-plan availability not stated in the docs.** Verify on first deploy; fall back to an in-isolate limiter. | https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ | 2026-11-15 |
-| CPU time measurement | `wrangler tail --format json` events carry `cpuTime` and `wallTime` per request, in ms (to verify in Task 4). `scripts/tail_cpu.py` reads a capture. Alternatives: the dashboard "CPU Time per execution" quantile chart, or the GraphQL Analytics API (`https://api.cloudflare.com/client/v4/graphql`, dataset `workersInvocationsAdaptive`, `quantiles { cpuTimeP50 cpuTimeP99 }`). Higher quantiles can exceed the limit without errors because of rollover. | https://developers.cloudflare.com/workers/observability/metrics-and-analytics/ ; https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/ | 2026-11-15 |
+| CPU time measurement | `wrangler tail --format json` events carry `cpuTime` and `wallTime` per request, in whole ms (verified 2026-12-28, wrangler 4.162.0; also `outcome`, `event.response.status`, and `logs[].message`). `scripts/tail_cpu.py` reads a capture. Alternatives: the dashboard "CPU Time per execution" quantile chart, or the GraphQL Analytics API (`https://api.cloudflare.com/client/v4/graphql`, dataset `workersInvocationsAdaptive`, `quantiles { cpuTimeP50 cpuTimeP99 }`). Higher quantiles can exceed the limit without errors because of rollover. | https://developers.cloudflare.com/workers/observability/metrics-and-analytics/ ; https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/ | 2026-12-28 |
 
 ## Decisions
 
@@ -485,3 +485,22 @@ These runs were wrong: Procrustes alignment rescaled the new layout to the previ
 | 6 `20261228-053244-10618494` | warm, 250/250 | 99.8 | 0.86% / 2.39% (vs run 5) |
 
 All other gate checks passed on every run (silhouette 0.028, recall@8 0.171, 21,695 creators, agreement 0.769); only the review hold failed, as intended.
+
+## Plan 8 — chat safeguards (2026-12-28)
+
+**Rate limits (issue #9, closed).** Kept as an approximate first filter (`PER_IP` 10/60 s, `GLOBAL` 300/60 s, per-isolate 10/60 s). Workers AI can't run out first (a topic search is about 0.05 of 10,000 daily neurons). The real cap is the Worker's 100,000 requests/day, and a refused request still counts, so no limiter inside the Worker protects it. Exact Durable Object counting was rejected for that reason. At the cap, Cloudflare answers with its own error page and no CORS, so the browser sees "offline"; the offline message now says chat may be resting for today. A Cloudflare firewall rate-limit rule (needs DNS on Cloudflare) is kept in reserve for real abuse.
+
+**CPU (issue #1).** Worker version 59008d8b logs `{isolate_req: n}` per chat request. Capture with `wrangler tail`, analysed with `scripts/tail_cpu.py`; name lookups only (no AI).
+
+| Run | Requests | p50 | p90 | p99 | Over 10 ms |
+|---|---|---|---|---|---|
+| 60 spaced 7 s + 10 back-to-back, all | 68 | 4.0 | 19.0 | 23.3 | 28 (41%) |
+| … isolate's first request | 14 | 3.0 | 4.7 | 5.0 | 0 |
+| … later requests | 54 | 11.0 | 19.7 | 23.5 | 28 |
+| Same question 20× (Markiplier), then 20× (Veritasium) | 38 | — | — | — | 15 (39%) |
+
+- 0 failed (`exceededCpu`) requests in 108. Wall time ≈ CPU time on slow requests.
+- First requests are fast, so startup isn't billed to them (the index is warmed at startup).
+- The same question is fast one time and 10–27 ms the next, so it isn't question-dependent. Slow requests are scattered over many isolates. This fits garbage collection (or host noise), per the issue's decision tree.
+- The share over 10 ms (about 40%) is much higher than the 1–2% seen on 2026-11-24.
+
