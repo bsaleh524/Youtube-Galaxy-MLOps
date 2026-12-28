@@ -86,9 +86,11 @@ export interface NodesJson {
 }
 
 export class DataError extends Error {
-  constructor(message: string) {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
     super(message);
     this.name = "DataError";
+    this.status = status;
   }
 }
 
@@ -99,6 +101,7 @@ export function paths(base: string, version: string) {
     nodes: `${dir}nodes.json`,
     clusters: `${dir}clusters.json`,
     neighbors: `${dir}neighbors.json`,
+    connections: `${dir}connections.json`,
     details: (key: string) => `${dir}details/cluster_${key}.json`,
   };
 }
@@ -110,7 +113,7 @@ async function getJson<T>(fetchFn: typeof fetch, url: string, init?: RequestInit
   } catch (e) {
     throw new DataError(`could not fetch ${url}: ${(e as Error).message}`);
   }
-  if (!res.ok) throw new DataError(`could not fetch ${url}: HTTP ${res.status}`);
+  if (!res.ok) throw new DataError(`could not fetch ${url}: HTTP ${res.status}`, res.status);
   try {
     return (await res.json()) as T;
   } catch {
@@ -161,6 +164,7 @@ export async function loadGalaxy(fetchFn: typeof fetch, base: string, manifest: 
 
 export interface Loader {
   neighbors(): Promise<Record<string, string[]>>;
+  connections(): Promise<Record<string, string[]>>; // {} when the build has no connections.json
   details(key: string): Promise<Record<string, Detail>>;
 }
 
@@ -179,6 +183,21 @@ export function createLoader(fetchFn: typeof fetch, base: string, version: strin
   }
   return {
     neighbors: () => once(p.neighbors),
+    connections: () => {
+      // A 404 (older build) is memoised as {}; other failures are forgotten by once() and retried.
+      let pr = cache.get(p.connections) as Promise<Record<string, string[]>> | undefined;
+      if (!pr) {
+        pr = once<Record<string, string[]>>(p.connections).catch((e) => {
+          if (e instanceof DataError && e.status === 404) {
+            const empty = Promise.resolve({} as Record<string, string[]>);
+            cache.set(p.connections, empty);
+            return empty;
+          }
+          throw e;
+        });
+      }
+      return pr;
+    },
     details: (key) => once(p.details(key)),
   };
 }

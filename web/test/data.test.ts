@@ -94,6 +94,19 @@ describe("createLoader", () => {
     expect(calls.length).toBe(2);
   });
 
+  it("loads connections.json lazily and treats 404 as empty", async () => {
+    const { fn, calls } = fakeFetch({ "/g/data/v1/connections.json": { a: ["b"] } });
+    const loader = createLoader(fn, "/g/", "v1");
+    expect(calls.length).toBe(0);
+    expect(await loader.connections()).toEqual({ a: ["b"] });
+    await loader.connections();
+    expect(calls.length).toBe(1);
+    expect(paths("/g/", "v1").connections).toBe("/g/data/v1/connections.json");
+    expect(await createLoader(fakeFetch({}).fn, "/g/", "v1").connections()).toEqual({});
+    const bad = fakeFetch({ "/g/data/v1/connections.json": new TypeError("offline") });
+    await expect(createLoader(bad.fn, "/g/", "v1").connections()).rejects.toThrow(DataError);
+  });
+
   it("turns a network error into a DataError", async () => {
     const { fn } = fakeFetch({ "/g/data/v1/neighbors.json": new TypeError("offline") });
     await expect(createLoader(fn, "/g/", "v1").neighbors()).rejects.toThrow(DataError);
