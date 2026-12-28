@@ -133,3 +133,15 @@ def test_force_rebuilds_after_failed_gate(tmp_path):
     write_gate(tmp_path, v, passed=False)
     calls = []
     assert run(tmp_path, steps(calls), force=True, log=lambda s: None)["skipped"] is False and len(calls) == 3
+
+
+def test_held_layout_build_points_at_approve_layout(tmp_path):
+    setup(tmp_path)
+    v = "20261118-000000-aaaaaaaa"
+    record_build(tmp_path, v)
+    d = tmp_path / "runs" / f"eval-{v}"
+    d.mkdir(parents=True)
+    checks = [{"name": "silhouette", "passed": True}, {"name": "layout", "passed": False}]
+    (d / "gate.json").write_text(json.dumps({"version": v, "passed": False, "checks": checks}))
+    with pytest.raises(SystemExit, match="make approve-layout"):
+        run(tmp_path, steps([]), log=lambda s: None)

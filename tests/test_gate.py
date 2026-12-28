@@ -213,3 +213,42 @@ def test_gate_config_requires_layout_move_p95_max(tmp_path):
     )
     with pytest.raises(ValueError, match="layout_move_p95_max"):
         load_config(p)
+
+
+def _build(galaxy, name, lineage, shift=0.0):
+    d = galaxy / name
+    d.mkdir(parents=True)
+    (d / "manifest.json").write_text(
+        json.dumps({"version": name, "layout": {"method": "tsne", "lineage": lineage, "cold": False}})
+    )
+    ids = [f"c{i}" for i in range(20)]
+    xs = [float(i) for i in range(20)]
+    ys = [float((i * 7) % 11) for i in range(20)]
+    zs = [float((i * 3) % 5) for i in range(20)]
+    # move one creator by `shift` so the movement stats are non-trivial
+    xs[0] += shift
+    cols = {"x2": xs, "y2": ys, "x3": xs, "y3": ys, "z3": zs}
+    (d / "nodes.json").write_text(json.dumps({"id": ids, **cols}))
+
+
+@pytest.mark.parametrize("shift,code", [(0.0, 0), (8.0, 1)])
+def test_main_records_layout_movement(tmp_path, monkeypatch, capsys, shift, code):
+    runs = tmp_path / "runs" / "eval-v2"
+    runs.mkdir(parents=True)
+    (runs / "report.json").write_text(json.dumps(report()))
+    cfg = tmp_path / "gate.yaml"
+    cfg.write_text(
+        "silhouette_floor: 0.024\nrecall_tolerance: 0.05\ncount_ratio: 0.9\nagreement_min: 0.9\n"
+        "layout_move_p95_max: 0.03\n"
+    )
+    galaxy = tmp_path / "artifacts" / "galaxy"
+    _build(galaxy, "v1", "L1")
+    _build(galaxy, "v2", "L1", shift=shift)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(gate, "previous_publish", lambda data_dir: prev() | {"version": "v1"})
+    assert gate.main(["--version", "v2", "--config", str(cfg)]) == code
+    err = capsys.readouterr().err
+    assert "layout lineage L1 (live L1): move 2D median/p95/max" in err
+    saved = json.loads((runs / "gate.json").read_text())["layout"]
+    for key in ("move2d", "move3d"):
+        assert set(saved[key]) >= {"shared", "median", "p95", "max"}

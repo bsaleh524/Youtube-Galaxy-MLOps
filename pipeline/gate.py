@@ -7,7 +7,7 @@ in eval/gate.yaml and with the live build's eval run in MLflow (the `champion`),
 line per check and writes data/runs/eval-<version>/gate.json. Exit 0 = pass, 1 = fail.
 `make publish` refuses a build without a passing gate.json for its version.
 
-Checks: silhouette >= floor; approved recall@8 >= live recall - tolerance; creators >= ratio x
+Checks (five, the fifth is the layout check below): silhouette >= floor; approved recall@8 >= live recall - tolerance; creators >= ratio x
 live creators (and > 0); brute-force agreement >= minimum. Recall and creators pass when there
 is nothing to compare with (first gated publish, no approved questions, or the questions file
 changed since the live build was scored); the reason says so.
@@ -268,6 +268,17 @@ def previous_publish(data_dir: Path) -> dict | None:
     return champion(data_dir)
 
 
+def _layout_line(layout: dict) -> str:
+    head = f"layout lineage {layout['lineage']} (live {layout['live_lineage']}): "
+    if layout["move2d"] is None:
+        return head + "move not measured: no live build with the same lineage"
+
+    def fmt(m):
+        return "n/a" if m is None else "/".join(f"{m[k] * 100:.1f}%" for k in ("median", "p95", "max"))
+
+    return head + f"move 2D median/p95/max {fmt(layout['move2d'])}, 3D {fmt(layout['move3d'])}"
+
+
 def main(argv: list[str] | None = None) -> int:
     from pipeline.config import load_settings
     from pipeline.publish import newest_build
@@ -292,7 +303,9 @@ def main(argv: list[str] | None = None) -> int:
         data_dir / "layout_approvals.json",
     )
     result = check(json.loads(rpath.read_text()), previous, load_config(a.config), layout)
+    result["layout"] = layout
     path = write_gate(result, data_dir / "runs")
+    print(_layout_line(layout), file=sys.stderr)
     for c in result["checks"]:
         print(
             f"{'PASS' if c['passed'] else 'FAIL'}  {c['name']:<10} {c['reason']}", file=sys.stderr
