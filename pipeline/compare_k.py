@@ -27,17 +27,17 @@ JACCARD_BINS = [0, 0.1, 0.2, 0.3, 0.5, 1.0001]
 
 
 class _NoLayout:
-    """Stands in for UMAP: the comparison doesn't need coordinates."""
+    """Implements Layouter without computing anything: the comparison doesn't need coordinates."""
 
-    def __init__(self, n_components: int, seed: int):
-        self.n = n_components
+    def cold(self, X, n_components):
+        return np.zeros((len(X), n_components), dtype=np.float32)
 
-    def fit_transform(self, X):
-        return np.zeros((len(X), self.n), dtype=np.float32)
+    def warm(self, X, init, n_components):
+        return np.zeros((len(X), n_components), dtype=np.float32)
 
 
 def run_k(X, ids, hashes, k, records, texts, seed_names, run_dir: Path, seed: int = SEED) -> dict:
-    model, rep = fit(X, ids, hashes, k, None, "", "", run_dir.name, seed=seed, reducer_factory=_NoLayout)
+    model, rep = fit(X, ids, hashes, k, None, "", "", run_dir.name, seed=seed, layouter=_NoLayout())
     keys, registry, nrep = names.name_clusters(model.labels, ids, model.centroids, texts, None, None, None,
                                                seed_names, {})
     _, scores = names.bootstrap_scores(model.labels, ids, seed_names, k=k)

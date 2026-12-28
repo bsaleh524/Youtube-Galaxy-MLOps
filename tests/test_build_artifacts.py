@@ -39,7 +39,7 @@ def built(tmp_path):
         centroids=centroids.astype(np.float32), ids=ids, hashes=["h"] * len(ids), labels=labels,
         xy2=rng.normal(size=(len(ids), 2)).astype(np.float32),
         xyz3=rng.normal(size=(len(ids), 3)).astype(np.float32),
-        neighbors=clusterlib.top_neighbors(X, 5), reducer2d=None, reducer3d=None, registry=registry,
+        neighbors=clusterlib.top_neighbors(X, 5), registry=registry,
     )
     out = build(records, X, model, {"c002": "Owner Named"}, tmp_path, "20261118-000000-abcdef12")
     return out, records, X, model

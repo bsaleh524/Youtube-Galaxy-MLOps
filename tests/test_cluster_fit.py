@@ -1,18 +1,32 @@
-import importlib.util
-
 import numpy as np
-import pytest
 from sklearn.decomposition import PCA
 
+from pipeline import layout
 from pipeline.cluster import fit
 from pipeline.galaxy_model import load_model, save_model
 
-HAS_UMAP = importlib.util.find_spec("umap") is not None
+
+class PcaLayouter:
+    """Fast Layouter test double: cold = first PCA dims, warm = the init unchanged."""
+
+    def cold(self, X, n_components):
+        return PCA(n_components=n_components, random_state=0).fit_transform(X).astype(np.float32)
+
+    def warm(self, X, init, n_components):
+        return np.asarray(init, dtype=np.float32)
 
 
-def pca_factory(n_components: int, seed: int):
-    """Fast stand-in for UMAP with the same fit_transform/transform interface."""
-    return PCA(n_components=n_components, random_state=seed)
+class RecordingLayouter(PcaLayouter):
+    def __init__(self):
+        self.calls = []
+
+    def cold(self, X, n_components):
+        self.calls.append(("cold", n_components))
+        return super().cold(X, n_components)
+
+    def warm(self, X, init, n_components):
+        self.calls.append(("warm", n_components))
+        return super().warm(X, init, n_components)
 
 
 def data(n_per=60, k=5, dim=24, spread=0.2, seed=0):
@@ -27,7 +41,7 @@ def data(n_per=60, k=5, dim=24, spread=0.2, seed=0):
 
 def do_fit(X, ids, hashes, prev=None, k=5):
     return fit(X, ids, hashes, k=k, prev=prev, embedding_model="m", embeddings_sha256="sha",
-               run_id="r1", reducer_factory=pca_factory)
+               run_id="r1", layouter=PcaLayouter())
 
 
 def test_fit_shapes_and_contents():
@@ -60,7 +74,33 @@ def test_save_load_round_trip(tmp_path):
     assert back.ids == model.ids and back.hashes == model.hashes and back.meta == model.meta
     for f in ("labels", "centroids", "xy2", "xyz3", "neighbors"):
         assert np.array_equal(getattr(back, f), getattr(model, f))
-    assert np.allclose(back.reducer2d.transform(X[:3]), model.reducer2d.transform(X[:3]))
+    assert not hasattr(back, "reducer2d") and not hasattr(back, "reducer3d")
+
+
+def test_fit_records_tsne_layout_meta():
+    X, ids, hashes = data()
+    model, _ = do_fit(X, ids, hashes)
+    assert model.meta["layout"] == layout.to_meta("r1", True)
+    assert "umap" not in model.meta
+
+
+def test_fit_uses_layouter_cold_for_both_dims():
+    X, ids, hashes = data()
+    rec = RecordingLayouter()
+    fit(X, ids, hashes, k=5, prev=None, embedding_model="m", embeddings_sha256="sha",
+        run_id="r1", layouter=rec)
+    assert sorted(rec.calls) == [("cold", 2), ("cold", 3)]
+
+
+def test_load_ignores_leftover_umap_pickles(tmp_path):
+    X, ids, hashes = data()
+    model, _ = do_fit(X, ids, hashes)
+    save_model(model, tmp_path / "galaxy")
+    (tmp_path / "galaxy" / "umap2d.pkl").write_bytes(b"junk")
+    back = load_model(tmp_path / "galaxy")
+    assert back.ids == model.ids
+    save_model(back, tmp_path / "galaxy")
+    assert not list((tmp_path / "galaxy").glob("umap*.pkl"))
 
 
 def test_previous_model_kept_on_save(tmp_path):
@@ -71,23 +111,6 @@ def test_previous_model_kept_on_save(tmp_path):
     save_model(m2, tmp_path / "galaxy")
     assert load_model(tmp_path / "galaxy").meta["k"] == 4
     assert load_model(tmp_path / "galaxy.prev").meta["k"] == 5
-
-
-def test_crash_mid_save_leaves_old_model_intact(tmp_path):
-    X, ids, hashes = data()
-    m1, _ = do_fit(X, ids, hashes)
-    save_model(m1, tmp_path / "galaxy")
-
-    class Unpicklable:
-        def __reduce__(self):
-            raise RuntimeError("boom")
-
-    m2, _ = do_fit(X, ids, hashes, k=4)
-    m2.reducer3d = Unpicklable()
-    with pytest.raises(RuntimeError, match="boom"):
-        save_model(m2, tmp_path / "galaxy")
-    assert load_model(tmp_path / "galaxy").meta["k"] == 5
-    assert not (tmp_path / "galaxy.tmp").exists()
 
 
 def test_alignment_to_previous_reduces_movement():
@@ -116,28 +139,6 @@ def test_alignment_uses_shared_ids_only():
     assert report["aligned_shared"] == len(ids) - 20
 
 
-@pytest.mark.skipif(not HAS_UMAP, reason="umap-learn not installed (ci group)")
-def test_real_umap_fit_is_deterministic(tmp_path):
-    X, ids, hashes = data(n_per=60)
-    kw = {"k": 5, "prev": None, "embedding_model": "m", "embeddings_sha256": "s", "run_id": "r"}
-    a, _ = fit(X, ids, hashes, **kw)
-    b, _ = fit(X, ids, hashes, **kw)
-    assert np.allclose(a.xy2, b.xy2) and np.allclose(a.xyz3, b.xyz3)
-    save_model(a, tmp_path / "m")
-    back = load_model(tmp_path / "m")
-    assert back.reducer2d.transform(X[:5]).shape == (5, 2)
-
-
-def test_save_without_reducers(tmp_path):
-    X, ids, hashes = data()
-    model, _ = do_fit(X, ids, hashes)
-    save_model(model, tmp_path / "m", reducers=False)
-    assert not (tmp_path / "m" / "umap2d.pkl").exists()
-    back = load_model(tmp_path / "m")
-    assert back.reducer2d is None and back.reducer3d is None
-    assert np.array_equal(back.xy2, model.xy2)
-
-
 def test_name_model_seeds_then_carries_and_registry_round_trips(tmp_path):
     from pipeline.cluster import name_model
 
@@ -148,7 +149,7 @@ def test_name_model_seeds_then_carries_and_registry_round_trips(tmp_path):
     rep = name_model(model, X, texts, None, seed, {})
     assert rep["method"] == "seed" and rep["sources"]["seed"] == 5
     assert sorted(model.meta["cluster_keys"]) == ["c001", "c002", "c003", "c004", "c005"]
-    save_model(model, tmp_path / "galaxy", reducers=False)
+    save_model(model, tmp_path / "galaxy")
     prev = load_model(tmp_path / "galaxy")
     assert prev.registry == model.registry
 
@@ -169,7 +170,7 @@ def test_name_model_fresh_ignores_previous_names(tmp_path):
     for entry in model.registry["clusters"].values():
         entry["name"] = "old name"
     model.registry["next_key"] = 40
-    save_model(model, tmp_path / "galaxy", reducers=False)
+    save_model(model, tmp_path / "galaxy")
     prev = load_model(tmp_path / "galaxy")
 
     seed = {rid: f"Group {i // 60}" for i, rid in enumerate(ids)}

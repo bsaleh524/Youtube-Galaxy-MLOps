@@ -3,7 +3,7 @@
     uv run python -m pipeline.cluster [--mode assign]                    weekly (default)
     uv run python -m pipeline.cluster --mode fit [--k N] [--run-id ID] [--no-save]
 
-Fit mode (manual `make recluster` and the first run): KMeans + UMAP 2D/3D, aligned to the
+Fit mode (manual `make recluster` and the first run): KMeans + t-SNE 2D/3D (pipeline/layout.py), aligned to the
 previous model's layout (Procrustes on shared ids), exact top-10 neighbours, silhouette.
 Saves the model to data/model/galaxy/ (or data/runs/<run_id>/model/ with --no-save) and a
 report to data/runs/<run_id>/fit_report.json. The naming step (pipeline/names.py) then gives
@@ -26,30 +26,21 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Callable
 from datetime import UTC, datetime
 
 import numpy as np
 
 from pipeline import clusterlib, names
+from pipeline import layout as layout_mod
 from pipeline.config import load_settings
 from pipeline.galaxy_model import GalaxyModel, load_model, save_model
+from pipeline.layout import Layouter, TsneLayouter
 
 SEED = 42
-UMAP_PARAMS = {"metric": "cosine", "n_neighbors": 15, "min_dist": 0.1}
 N_NEIGHBORS = 10
 DRIFT_RECOMMEND = 0.15
 
 log = logging.getLogger(__name__)
-
-ReducerFactory = Callable[[int, int], object]
-
-
-def umap_factory(n_components: int, seed: int):
-    import umap
-
-    return umap.UMAP(n_components=n_components, random_state=seed, **UMAP_PARAMS)
-
 
 def _align(new: np.ndarray, old_model: GalaxyModel, attr: str, ids: list[str]) -> tuple[np.ndarray, int]:
     pos_old = {rid: i for i, rid in enumerate(old_model.ids)}
@@ -72,7 +63,7 @@ def fit(
     embeddings_sha256: str,
     run_id: str,
     seed: int = SEED,
-    reducer_factory: ReducerFactory = umap_factory,
+    layouter: Layouter | None = None,
 ) -> tuple[GalaxyModel, dict]:
     seconds: dict[str, float] = {}
 
@@ -83,9 +74,9 @@ def fit(
         return out
 
     labels, centroids = timed("kmeans", lambda: clusterlib.fit_kmeans(X, k, seed))
-    r2, r3 = reducer_factory(2, seed), reducer_factory(3, seed)
-    xy2 = timed("layout2d", lambda: np.asarray(r2.fit_transform(X), dtype=np.float32))
-    xyz3 = timed("layout3d", lambda: np.asarray(r3.fit_transform(X), dtype=np.float32))
+    layouter = layouter or TsneLayouter(seed)
+    xy2 = timed("layout2d", lambda: np.asarray(layouter.cold(X, 2), dtype=np.float32))
+    xyz3 = timed("layout3d", lambda: np.asarray(layouter.cold(X, 3), dtype=np.float32))
     shared = 0
     if prev is not None:
         xy2, shared = _align(xy2, prev, "xy2", ids)
@@ -102,10 +93,10 @@ def fit(
         "embeddings_sha256": embeddings_sha256,
         "silhouette": silhouette,
         "cluster_keys": [None] * k,
-        "umap": UMAP_PARAMS,
+        "layout": layout_mod.to_meta(run_id, cold=True),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    model = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors, r2, r3)
+    model = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors)
     report = {
         "run_id": run_id,
         "mode": "fit",
@@ -209,7 +200,7 @@ def assign(
     meta["embeddings_sha256"] = embeddings_sha256
     meta["last_assign_run_id"] = run_id
     out = GalaxyModel(meta, centroids, list(ids), list(hashes), labels, xy2, xyz3, neighbors,
-                      model.reducer2d, model.reducer3d, from_fit, model.registry)
+                      from_fit, model.registry)
 
     drift = float((~from_fit).sum() / n) if n else 0.0
     recommend = drift > DRIFT_RECOMMEND
@@ -243,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id", default=datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
     ap.add_argument("--fresh-names", action="store_true",
                     help="fit mode: name clusters from the seed labels again instead of carrying old names")
-    ap.add_argument("--no-save", action="store_true", help="write the model under the run dir only, without the UMAP pickles")
+    ap.add_argument("--no-save", action="store_true", help="write the model under the run dir only")
     a = ap.parse_args(argv)
     settings = load_settings()
     k = a.k or settings.n_clusters
@@ -284,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
         run_dir, model.meta["cluster_keys"], model.registry, model.labels, X, model.centroids, ids, records
     )
     target = run_dir / "model" if a.no_save else live
-    save_model(model, target, reducers=not a.no_save)
+    save_model(model, target)
     report["model_dir"] = str(target)
     (run_dir / "fit_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report))
