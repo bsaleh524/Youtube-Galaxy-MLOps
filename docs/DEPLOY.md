@@ -90,6 +90,23 @@ If `make refresh` or `make pipeline` stops partway, just run it again: the steps
 
 If a publish fails after a build, the next Sunday run puts it up: its `publish` task runs `make needs-publish`, which compares the newest gate-passed build with the live `galaxy/manifest.json` (read-only) and runs `make publish` when the local build is newer, otherwise `make publish-changes`. If the server can't be read, the task fails. You can also run `make publish` by hand at any time.
 
+## New layout review
+
+A cold layout reshuffles every dot. That happens on the first switch from UMAP to t-SNE and after every `make recluster`. The gate holds it: it fails with `layout … waiting for owner review`, so the Sunday job stops and nothing is published.
+
+To release it:
+
+```bash
+make web-build && make stage      # build the site from the newest build (no upload)
+make preview                      # look at http://localhost:8080/galaxy/ in 2D and 3D
+make approve-layout               # or VERSION=<version>: records the approval and re-runs the gate
+make publish                      # publishes and sets the champion
+```
+
+- **What to judge:** the shape of the map, and dot size and opacity. t-SNE spreads creators more evenly than UMAP did.
+- **Weekly runs after that** refit warm from last week's positions and never need approval. The gate fails only if the 2D 95th-percentile move against the live build is over 3% of the map width. Then look at `data/runs/eval-<version>/gate.json`, and either publish with `--no-gate` or leave it.
+- **How big was the move?** `uv run python -m pipeline.layout_check compare <old build dir> <new build dir>` prints the 2D and 3D movement.
+
 ## Rolling back
 
 ```bash

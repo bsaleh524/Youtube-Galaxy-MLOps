@@ -66,7 +66,7 @@ STEP_MODULES = ["embed", "cluster", "build_artifacts", "evaluate", "gate"]
 def subprocess_steps(runner=subprocess.run) -> list[Step]:
     """One step per module, each in its own Python process.
 
-    Torch (embed) and numba/umap (cluster) crash with a segfault when they share a process,
+    Torch (embed) and numba (cluster) crash with a segfault when they share a process,
     so no step may run in the same process as another. `runner` is injectable for tests.
     """
 

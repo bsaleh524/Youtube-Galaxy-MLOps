@@ -9,7 +9,7 @@ from typing import Protocol
 import numpy as np
 
 TSNE_PARAMS = {"perplexity": 30, "metric": "cosine"}
-WARM_ITERS = {2: 250, 3: 250}
+WARM_ITERS = {2: 250, 3: 150}
 START_NEIGHBOURS = 10
 
 

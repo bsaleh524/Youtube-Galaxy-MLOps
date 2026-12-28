@@ -96,6 +96,29 @@ Keep `20261227-215900-44f4af8c` until a build from `20261227-221525` replaces it
 rm -rf .superpowers/sdd/2026-12-27-plan-6-dump-refresh
 ```
 
+### Plan 7 leftovers (added 2026-12-28)
+
+- `data/artifacts/galaxy/20261228-051510-10618494/`, `20261228-051727-10618494/`, `20261228-051946-10618494/` (48 MB each): the cold switch and two warm test runs, superseded by `20261228-052140-10618494`. Their gate results are in `data/runs/eval-20261228-0515…`, `…0517…`, `…0519…` (36 KB each) and their cluster runs in `data/runs/20261228-051108`, `20261228-051600`, `20261228-051820` (4 KB each).
+- The `umap*.pkl` files that Plan 7 planned to list in `data/model/galaxy.prev/` are already gone: the first t-SNE run rotated that folder. The remaining UMAP pickles sit in folders listed above (`data/_before_plan2_run/`, `data/experiments/issue5/baseline_model/`).
+
+```bash
+rm -rf data/artifacts/galaxy/20261228-051510-10618494 data/artifacts/galaxy/20261228-051727-10618494 \
+  data/artifacts/galaxy/20261228-051946-10618494 \
+  data/runs/eval-20261228-051510-10618494 data/runs/eval-20261228-051727-10618494 \
+  data/runs/eval-20261228-051946-10618494 \
+  data/runs/20261228-051108 data/runs/20261228-051600 data/runs/20261228-051820
+```
+
+Keep the newest build `20261228-052140-10618494` and the live build `20261227-221943-10618494` (until the t-SNE build is published and confirmed live).
+
+### Plan 7 ledger (added 2026-12-28)
+
+`.superpowers/sdd/2026-12-27-plan-7-tsne-layout/`: the plan's progress ledger and run logs (git-ignored), under 1 MB. Delete it after the PR merges.
+
+```bash
+rm -rf .superpowers/sdd/2026-12-27-plan-7-tsne-layout
+```
+
 ## Done
 
 _(nothing yet)_
