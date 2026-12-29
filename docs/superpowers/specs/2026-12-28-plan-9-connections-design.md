@@ -107,21 +107,21 @@ The word lists and hub ids live in one committed config file (YAML), along with 
 
 ### 2. Labels (local AI)
 
-- **Model:** `mlx-community/Qwen2.5-7B-Instruct-4bit` via `mlx-lm` (new dependency, Apple-silicon only,
-  imported lazily). Greedy decoding (temperature 0), so a label is reproducible. If
-  `mlx-community/Qwen2.5-3B-Instruct-4bit` meets the same quality bar on the test set, the config may
-  switch to it (about twice as fast); the builder measures both and records the numbers in `docs/NOTES.md`.
-- **Task:** given creator A's page title, creator B's title, the section heading and the sentence, answer
-  exactly one label:
+- **Model (owner decision, 2026-12-28, after measuring):** `mlx-community/Qwen2.5-14B-Instruct-4bit` via
+  `mlx-lm` (new dependency, Apple-silicon only, imported lazily). Greedy decoding, so a label is
+  reproducible. The 7B and 3B models were measured and rejected (see "Measured" below and `docs/NOTES.md`).
+- **Task:** given creator A's and B's titles **and intros** (first sentence of each page plus channel names,
+  so real names and nicknames can be matched), the section heading, the **surrounding sentences** from A's
+  page, and the sentence, the model writes a short reason and then exactly one label:
   - `hung_out`: they made content together, were in a group/crew/podcast together, co-hosted, collabed,
-    lived together, or are described as friends;
+    lived together, are described as friends, **or are family** (owner, 2026-12-28);
   - `feud`: conflict, criticism, accusation, diss, drama, a lawsuit, or one exposing/reacting to the other;
   - `mention`: anything else (named in passing, inspired by, compared to, reacted to without conflict,
     same game or event).
   Unparseable output counts as `mention`. The prompt (with a few short examples) is versioned
   (`prompt_version` in the config).
 - **Cache:** `data/connections/labels.jsonl`, one line per labelled mention, keyed by
-  sha256(model id + prompt version + A title + B title + section + sentence). A run only sends uncached
+  sha256(model id + prompt version + A title + B title + section + sentence + both intros + context). A run only sends uncached
   mentions to the model, so the weekly run reads only new or changed sentences. Changing the model or prompt
   version relabels everything (the slow path, on purpose).
 - **Long runs:** the step prints progress (done/total, rate, ETA) to stderr, appends to the cache as it goes,
@@ -143,10 +143,13 @@ the number of `hung_out` mentions, then title.
   crew, Markiplier with Bob and Wade, H3h3Productions with Jordan B Peterson and Keffals). Roughly a third
   each of `hung_out`, `feud`, `mention`. Each item: from/to ids and titles, section, sentence, label,
   source page URL.
-- **Scoring:** run the configured model on the test set: accuracy, and the **feud leak** = share of `feud`
-  items labelled `hung_out`. Logged to MLflow like the search eval, and written to
-  `data/runs/connections-<date>/report.json` + a short Markdown summary.
-- **Bar:** accuracy ≥ 0.90 **and** at most 1 feud item labelled `hung_out`. Scored once per
+- **Scoring:** run the configured model on the test set: accuracy, **hung_out precision** (share of
+  predicted `hung_out` that are truly `hung_out`), hung_out recall, and the **feud leak** = the number of
+  `feud` items labelled `hung_out`. Logged to MLflow like the search eval, and written to
+  `data/runs/connections-<dump_name>/report.json` + a short Markdown summary.
+- **Bar (owner decision, 2026-12-28; replaces "accuracy ≥ 0.90"):** hung_out precision ≥ 0.85 **and** at
+  most 1 feud item labelled `hung_out`. These are what a visitor sees: the public list shows only
+  `hung_out`, so feud-vs-mention confusion does not reach it. Accuracy is still reported. Scored once per
   (model, prompt version, test-set hash) and cached, since greedy labels don't change between runs.
 - **On a fail:** the step does not replace `data/connections/current.json` (the last good list stays live),
   prints why, and exits 0 so the rest of the Sunday run still goes ahead. The plan's own first run must pass
@@ -159,7 +162,7 @@ the number of `hung_out` mentions, then title.
 - `make connections` → `pipeline/connections.py` (+ helpers as the builder sees fit). Reads the newest
   extracted dump (extracting it if needed, as `import_dump` already does) and the current snapshot; writes
   `data/connections/current.json`:
-  `{dump, snapshot_sha256, model, prompt_version, eval: {accuracy, feud_leak}, edges: [{a, b, mutual, hung_out: n, reasons: [{from, section, sentence, label}]}]}`
+  `{dump, snapshot_sha256, model, prompt_version, eval: {accuracy, feud_leak, hung_out_precision, hung_out_recall}, edges: [{a, b, mutual, hung_out: n, reasons: [{from, section, sentence, label}]}]}`
   with `a < b` by id, sorted, byte-identical for the same inputs + cache. Reasons keep every labelled
   mention of a kept pair (all labels), for the later predictor and for checking.
 - **Skips itself** when `current.json` already matches the newest dump, the current snapshot, the model and
@@ -167,9 +170,10 @@ the number of `hung_out` mentions, then title.
 - **Pipeline wiring:** a `connections` step runs in `make refresh` and as a DAG task between `import_dump`
   and `pipeline`. The sha256 of `current.json` joins `pipeline.run.current_inputs`, so changed connections
   trigger a rebuild and unchanged ones keep "nothing changed". (Adding the key makes the first run after
-  merge rebuild once; expected.) The DAG task gets a long timeout for the rare full relabel.
-- **First full run:** done by hand during this plan (`make connections`, a few hours), before merge, so the
-  first Sunday only reads new sentences.
+  merge rebuild once; expected.) The DAG task gets a 48-hour timeout for the rare full relabel.
+- **First full run (owner decision, 2026-12-28):** ~32 hours with the 14B model; not run during this plan.
+  It happens on a later night by hand (`make connections`, resumable) or on a Sunday run. Until it has
+  passed, `current.json` does not exist and the panel shows no "Hung out with".
 - **Build:** `build_artifacts` writes `connections.json` = `{id: [ids, strongest first]}` for creators with
   at least one connection (no sentences on the site). Listed in the build manifest like `neighbors.json`.
   A missing `current.json` gives an empty file, so builds never break.
@@ -185,16 +189,28 @@ the number of `hung_out` mentions, then title.
 - The automatic test set replaces the owner's 50 hand-marked links; the owner reads a summary.
 - "Hung out with" lives on each creator in the main galaxy; the connections map is a separate, later plan.
 - The predictor is private and later.
+- (2026-12-28, after measuring) Model Qwen2.5 14B Instruct 4-bit with intros + context; bar = hung_out
+  precision ≥ 0.85 and feud leak ≤ 1; family counts as `hung_out`; the two "met through someone" test items
+  are `mention`; the ~32-hour first run happens later, not now.
 
 ## My calls (owner can override)
 
-- MLX-LM in-process with Qwen2.5 7B Instruct (4-bit); the 3B version if it meets the same bar.
+- MLX-LM in-process (the model itself is now the owner's decision above).
 - Rules still pre-filter: drama sections, fan lists, templates/infoboxes/tables, hubs never reach the model.
 - Three labels (`hung_out`, `feud`, `mention`); a pair needs one `hung_out` mention; feud-then-friends pairs stay.
-- Bar: accuracy ≥ 0.90 and at most 1 feud labelled as a hangout. A failed run keeps the last good list and
-  doesn't stop the Sunday run.
+- A failed check keeps the last good list and doesn't stop the Sunday run.
 - Claude labels the ~150-item test set; it is committed with source URLs.
 - The panel shows names only; 12 shown, "Show all" beyond; hidden when empty. Live creators only.
+
+## Measured (2026-12-28, 160-item test set)
+
+| Setup | Accuracy | Feud leak | hung_out precision | hung_out recall | s/item |
+|---|---|---|---|---|---|
+| 7B, one-word label (prompt v1) | 0.52 | 0 | — | 0.23 | 1.4 |
+| 3B, one-word label (prompt v1) | 0.46 | 0 | — | 0.08 | 0.6 |
+| 7B, reason then label | 0.61 | 0 | 0.82 | 0.68 | 0.74 |
+| 14B, reason then label | 0.71 | 0 | 0.89 | 0.74 | 1.55 |
+| **14B, reason then label + intros + context (chosen)** | **0.80** | **0** | **0.86** | **0.79** | **3.15** |
 
 ## Left to the builder
 
