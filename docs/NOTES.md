@@ -504,3 +504,35 @@ All other gate checks passed on every run (silhouette 0.028, recall@8 0.171, 21,
 - The same question is fast one time and 10–27 ms the next, so it isn't question-dependent. Slow requests are scattered over many isolates. This fits garbage collection (or host noise), per the issue's decision tree.
 - The share over 10 ms (about 40%) is much higher than the 1–2% seen on 2026-11-24.
 
+
+## Plan 9 — "Hung out with" connections (2026-12-28)
+
+Rules turn creator-to-creator wikilinks in the Wikitubia dump into candidate mentions (drama and
+fan-list sections, templates/tables and 34 hub pages such as Twitch and Minecraft are dropped); a local
+model on the Mac labels each mention `hung_out` / `feud` / `mention`; a pair is shown on the site if any
+mention is `hung_out`. Checked against `eval/connections_labels.yaml` (160 hand-labelled items).
+
+Current dump (20261124): 36,221 candidate mentions across 26,036 pairs.
+
+Model and prompt measurements on the test set (M1 Pro, 16 GB):
+
+| Setup | Accuracy | Feud leak | hung_out precision | hung_out recall | s/item |
+|---|---|---|---|---|---|
+| 7B, one-word label (v1) | 0.52 | 0 | — | 0.23 | 1.4 |
+| 3B, one-word label (v1) | 0.46 | 0 | — | 0.08 | 0.6 |
+| 7B, pair-focused chat examples (v2) | 0.53 | 0 | — | 0.36 | 2.9 |
+| 7B, reason then label | 0.61 | 0 | 0.82 | 0.68 | 0.74 |
+| 14B, reason then label | 0.71 | 0 | 0.89 | 0.74 | 1.55 |
+| 14B + intros + context (scratch) | 0.80 | 0 | 0.86 | 0.79 | 3.15 |
+| **14B + intros + context, pipeline code (v3, chosen)** | **0.81** | **0** | **0.88** | **0.83** | **3.64** |
+
+- One-word answers were biased to `mention` even when the model's own explanation said otherwise;
+  asking for a short reason first fixed most of it. Reusing the cached prompt prefix cut 7 s → 0.7 s/item.
+- Owner decisions: 14B model; pass mark = hung_out precision ≥ 0.85 and ≤ 1 feud labelled hung_out
+  (overall accuracy is reported, not gated: feud-vs-mention confusion never reaches the public list);
+  family counts as hung_out; internet look-ups rejected (scraping rule, repeatability, little gain).
+- Wrong hangout picks are benign (boxing opponents, "friendly rivalry", twins); no feud has ever been
+  labelled hung_out.
+- First full run ≈ 36 h (36,221 × 3.6 s), resumable; not run yet — owner will run it on a later night
+  (`caffeinate -i make connections`) or let a Sunday run do it (DAG timeout 48 h). Until it has passed,
+  the panel shows no "Hung out with". Weekly runs afterwards only label new or changed sentences.
