@@ -65,6 +65,7 @@ class Config:
     prompt_version: str
     min_hung_out_precision: float
     max_feud_leak: int
+    blocked_pairs: frozenset[frozenset[str]] = frozenset()
 
 
 def _alternation(words: list[str]) -> re.Pattern:
@@ -81,6 +82,7 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
         prompt_version=str(raw["prompt_version"]),
         min_hung_out_precision=float(raw["min_hung_out_precision"]),
         max_feud_leak=int(raw["max_feud_leak"]),
+        blocked_pairs=frozenset(frozenset(p) for p in raw.get("blocked_pairs") or []),
     )
 
 

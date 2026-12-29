@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from pipeline.connections_candidates import Config, Mention, collect, load_config
+from pipeline.connections_candidates import DEFAULT_CONFIG, Config, Mention, collect, load_config
 from pipeline.connections_label import (
     LabelCache,
     Labeller,
@@ -53,9 +53,13 @@ def default_key(cfg: Config) -> Callable[[Mention], str]:
 
 
 def build_edges(
-    mentions: list[Mention], labels: dict[str, str], key: Callable[[Mention], str]
+    mentions: list[Mention],
+    labels: dict[str, str],
+    key: Callable[[Mention], str],
+    blocked: frozenset[frozenset[str]] = frozenset(),
 ) -> list[dict]:
-    """One edge per pair with at least one hung_out mention; every labelled mention is a reason."""
+    """One edge per pair with at least one hung_out mention; every labelled mention is a reason.
+    Pairs in `blocked` (cfg.blocked_pairs) are never kept."""
     pairs: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for m in mentions:
         a, b = sorted((m.src, m.dst))
@@ -65,7 +69,7 @@ def build_edges(
     edges = []
     for (a, b), reasons in sorted(pairs.items()):
         hung = [r for r in reasons if r["label"] == "hung_out"]
-        if not hung:
+        if not hung or frozenset((a, b)) in blocked:
             continue
         edges.append(
             {
@@ -256,17 +260,23 @@ def run(
     labeller_factory: Callable[[str], Labeller] = mlx_labeller,
     testset: Path = TESTSET,
     log: Callable[[str], None] = _log_stderr,
+    config_path: Path = DEFAULT_CONFIG,
 ) -> dict:
     data_dir = Path(data_dir)
     conn = data_dir / "connections"
     records, manifest = load_current(data_dir / "raw")
     sha = manifest["sha256"]
+    # Editing the config (hubs, blocked pairs, bar) or the test set must re-run the step.
+    config_sha = hashlib.sha256(
+        Path(config_path).read_bytes() + Path(testset).read_bytes()
+    ).hexdigest()
     current = conn / "current.json"
     if current.exists():
         old = json.loads(current.read_text(encoding="utf-8"))
-        if (old.get("dump"), old.get("snapshot_sha256"), old.get("model"), old.get("prompt_version")) == (
-            dump_name, sha, cfg.model, cfg.prompt_version,
-        ):  # fmt: skip
+        if (
+            old.get("dump"), old.get("snapshot_sha256"), old.get("model"),
+            old.get("prompt_version"), old.get("config_sha256"),
+        ) == (dump_name, sha, cfg.model, cfg.prompt_version, config_sha):  # fmt: skip
             log("connections unchanged")
             return {"skipped": True}
 
@@ -314,7 +324,7 @@ def run(
         if uncached
         else {key(m): cache.get(key(m)) for m in mentions}
     )
-    edges = build_edges(mentions, labels, key)
+    edges = build_edges(mentions, labels, key, cfg.blocked_pairs)
     _write_atomic(
         current,
         _dumps(
@@ -323,6 +333,7 @@ def run(
                 "snapshot_sha256": sha,
                 "model": cfg.model,
                 "prompt_version": cfg.prompt_version,
+                "config_sha256": config_sha,
                 "eval": ev,
                 "edges": edges,
             }

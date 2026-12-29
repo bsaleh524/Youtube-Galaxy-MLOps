@@ -3,7 +3,7 @@ import json
 import yaml
 
 from pipeline import connections as C
-from pipeline.connections_candidates import Config, Mention, collect, load_config
+from pipeline.connections_candidates import DEFAULT_CONFIG, Config, Mention, collect, load_config
 from pipeline.connections_label import mention_key
 from pipeline.snapshot import write_snapshot
 from pipeline.wikidump import Page
@@ -31,6 +31,24 @@ def test_pair_kept_with_one_hung_out_even_with_feud():
 
 def test_pair_dropped_when_only_feud_and_mention():
     assert edges_for([(M("a", "b", "x"), "feud"), (M("b", "a", "y"), "mention")]) == []
+
+
+def test_blocked_pair_dropped_either_order():
+    pairs = [(M("a", "b"), "hung_out"), (M("a", "c"), "hung_out")]
+    ms = [m for m, _ in pairs]
+    labels = {key(m): lab for m, lab in pairs}
+    blocked = frozenset({frozenset({"b", "a"})})
+    edges = C.build_edges(ms, labels, key, blocked)
+    assert [(e["a"], e["b"]) for e in edges] == [("a", "c")]
+
+
+def test_load_config_blocked_pairs(tmp_path):
+    raw = yaml.safe_load(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    assert raw["blocked_pairs"] == [] and load_config().blocked_pairs == frozenset()
+    raw["blocked_pairs"] = [["fandom_2", "fandom_1"]]
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    assert load_config(p).blocked_pairs == frozenset({frozenset({"fandom_1", "fandom_2"})})
 
 
 def test_mutual_requires_both_directions():
@@ -184,7 +202,9 @@ def test_run_writes_current_and_report(tmp_path, monkeypatch):
     out = do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table))
     assert out["passed"] is True
     cur = json.loads((data_dir / "connections" / "current.json").read_text(encoding="utf-8"))
-    assert set(cur) == {"dump", "snapshot_sha256", "model", "prompt_version", "eval", "edges"}
+    assert set(cur) == {
+        "dump", "snapshot_sha256", "model", "prompt_version", "config_sha256", "eval", "edges"
+    }
     assert cur["dump"] == "d1" and set(cur["eval"]) == {
         "accuracy", "feud_leak", "hung_out_precision", "hung_out_recall"
     }
@@ -219,6 +239,31 @@ def test_run_skips_when_inputs_unchanged(tmp_path, monkeypatch):
     again = Factory(table)
     assert do_run(monkeypatch, tmp_path, data_dir, pages, testset, again) == {"skipped": True}
     assert again.created == 0
+
+
+def test_config_change_reruns_and_blocked_pair_applies(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    data_dir, pages, testset, table = setup(tmp_path)
+    cfg_path = tmp_path / "connections.yaml"
+    cfg_path.write_text("a: 1\n", encoding="utf-8")
+
+    def go(cfg, factory):
+        monkeypatch.setattr(C, "iter_pages", lambda xml: iter(pages))
+        monkeypatch.setattr(C, "_log_mlflow", lambda report, data_dir, log: None)
+        return C.run(data_dir, tmp_path / "x.xml", "d1", cfg, factory, testset,
+                     log=lambda s: None, config_path=cfg_path)  # fmt: skip
+
+    go(loose_cfg(), Factory(table))
+    cur = data_dir / "connections" / "current.json"
+    assert len(json.loads(cur.read_text(encoding="utf-8"))["edges"]) == 1
+    assert go(loose_cfg(), Factory(table)) == {"skipped": True}
+    cfg_path.write_text("a: 1\nblocked_pairs: [[fandom_1, fandom_2]]\n", encoding="utf-8")
+    cfg = replace(loose_cfg(), blocked_pairs=frozenset({frozenset({"fandom_1", "fandom_2"})}))
+    again = Factory(table)
+    assert go(cfg, again).get("skipped") is None
+    assert json.loads(cur.read_text(encoding="utf-8"))["edges"] == []
+    assert again.created == 0  # everything came from the caches
 
 
 def test_failed_check_keeps_last_good(tmp_path, monkeypatch):

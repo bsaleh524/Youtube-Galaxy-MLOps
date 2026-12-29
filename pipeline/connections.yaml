@@ -28,6 +28,8 @@ not_content_words:
 # Hubs: platform, game, company, league and event pages that many creators link (a shared game
 # is not a hangout). People and creator groups (Sidemen, Hololive...) are NOT hubs: the model
 # judges those sentence by sentence. Picked from the 150 most-linked pages, 2026-12-28.
+# Lever 1: add an id here to drop a page as both source and target. Editing this file (or the
+# test set) makes the next `make connections` re-run; labels come from the cache, so it is quick.
 hubs:
   - fandom_236305  # Twitch
   - fandom_212317  # Minecraft
@@ -70,3 +72,6 @@ prompt_version: "3"
 # and at most one real feud may be called hung_out.
 min_hung_out_precision: 0.85
 max_feud_leak: 1
+# Lever 2: pairs of creator ids that must never be connected (a wrong "hung out" the model
+# keeps making), e.g. [[fandom_123, fandom_456]]. Order inside a pair does not matter.
+blocked_pairs: []
