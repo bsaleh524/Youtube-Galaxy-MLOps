@@ -3,10 +3,12 @@
     uv run python -m pipeline.connections        # or `make connections`
 
 Reads the newest dump (extracting it if needed) and the current snapshot. First scores the
-configured model on the hand-labelled test set (eval/connections_labels.yaml); if it misses the
-bar the last good data/connections/current.json is kept and the step still exits 0. Otherwise it
-labels every candidate mention (cached, resumable), keeps pairs with at least one `hung_out`
-mention, and writes current.json plus a report under data/runs/connections-<dump>/.
+configured model on the hand-labelled test set (eval/connections_labels.yaml), each mention
+enriched with the creators' snapshot intros and surrounding sentences; if it misses the bar
+(hung_out precision and feud leak, pipeline/connections.yaml) the last good
+data/connections/current.json is kept and the step still exits 0. Otherwise it labels every
+candidate mention (enriched the same way; cached, resumable), keeps pairs with at least one
+`hung_out` mention, and writes current.json plus a report under data/runs/connections-<dump>/.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from pipeline.connections_candidates import Config, Mention, collect, load_confi
 from pipeline.connections_label import (
     LabelCache,
     Labeller,
+    enrich,
     label_all,
     mention_key,
     mlx_labeller,
@@ -123,17 +126,26 @@ def score(items: list[tuple[Mention, str]], labeller: Labeller) -> dict:
         if pred != gold:
             wrong.append({**m.__dict__, "gold": gold, "pred": pred})
     n = len(items)
+    true_hung = confusion["hung_out"]["hung_out"]
+    predicted_hung = sum(c["hung_out"] for c in confusion.values())
+    gold_hung = sum(confusion["hung_out"].values())
     return {
         "n": n,
         "accuracy": (n - len(wrong)) / n if n else 0.0,
         "feud_leak": confusion["feud"]["hung_out"],
+        "hung_out_precision": true_hung / predicted_hung if predicted_hung else 0.0,
+        "hung_out_recall": true_hung / gold_hung if gold_hung else 0.0,
         "confusion": {g: dict(sorted(c.items())) for g, c in sorted(confusion.items())},
         "wrong": wrong,
     }
 
 
 def passes(s: dict, cfg: Config) -> bool:
-    return s["accuracy"] >= cfg.min_accuracy and s["feud_leak"] <= cfg.max_feud_leak
+    """Precision of hung_out (what the site shows) and feud leak decide; accuracy is reported only."""
+    return (
+        s["hung_out_precision"] >= cfg.min_hung_out_precision
+        and s["feud_leak"] <= cfg.max_feud_leak
+    )
 
 
 # --- the step --------------------------------------------------------------------------------
@@ -166,15 +178,18 @@ def _progress(log: Callable[[str], None]) -> Callable[[int, int], None]:
     return report
 
 
-def _scored(conn: Path, cfg: Config, testset: Path, make) -> dict:
-    """The test-set score, from the eval cache when (model, prompt, test set) were scored before."""
+def _scored(conn: Path, cfg: Config, items: list[tuple[Mention, str]], make) -> dict:
+    """The test-set score, from the eval cache when the same (model, prompt, enriched items and
+    gold labels) were scored before."""
     digest = hashlib.sha256(
-        (cfg.model + cfg.prompt_version).encode("utf-8") + Path(testset).read_bytes()
+        "\n".join(
+            f"{mention_key(cfg.model, cfg.prompt_version, m)} {gold}" for m, gold in items
+        ).encode("utf-8")
     ).hexdigest()
     path = conn / "eval.json"
     cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if digest not in cache:
-        cache[digest] = score(load_testset(testset), make())
+        cache[digest] = score(items, make())
         _write_atomic(path, _dumps(cache))
     return cache[digest]
 
@@ -186,7 +201,9 @@ def _report_md(report: dict) -> str:
         "",
         f"- model: {report['model']} (prompt {report['prompt_version']})",
         f"- result: {'PASSED' if report['passed'] else 'FAILED, last good list kept'}",
-        f"- accuracy: {ev['accuracy']:.3f} on {sc['n']} test items; feud leak: {ev['feud_leak']}",
+        f"- hung_out precision: {ev['hung_out_precision']:.3f}; feud leak: {ev['feud_leak']}",
+        f"- hung_out recall: {ev['hung_out_recall']:.3f}",
+        f"- accuracy: {ev['accuracy']:.3f} on {sc['n']} test items",
         "",
         "## Confusion (gold -> predicted)",
         "",
@@ -262,23 +279,32 @@ def run(
             labeller = labeller_factory(cfg.model)
         return labeller
 
-    sc = _scored(conn, cfg, testset, make)
-    ev = {"accuracy": round(sc["accuracy"], 4), "feud_leak": sc["feud_leak"]}
+    by_id = {r["id"]: r for r in records}
+    gold = load_testset(testset)
+    items = list(zip(enrich([m for m, _ in gold], by_id), [g for _, g in gold], strict=True))
+    sc = _scored(conn, cfg, items, make)
+    ev = {
+        "accuracy": round(sc["accuracy"], 4),
+        "feud_leak": sc["feud_leak"],
+        "hung_out_precision": round(sc["hung_out_precision"], 4),
+        "hung_out_recall": round(sc["hung_out_recall"], 4),
+    }
     report = {
         "dump": dump_name, "snapshot_sha256": sha, "model": cfg.model,
         "prompt_version": cfg.prompt_version, "eval": ev, "score": sc, "passed": passes(sc, cfg),
     }  # fmt: skip
     if not report["passed"]:
         log(
-            f"quality check failed: accuracy {sc['accuracy']:.3f} (need {cfg.min_accuracy}), "
-            f"feud leak {sc['feud_leak']} (max {cfg.max_feud_leak}); keeping the last good list"
+            f"quality check failed: hung_out precision {sc['hung_out_precision']:.3f} "
+            f"(need {cfg.min_hung_out_precision}), feud leak {sc['feud_leak']} "
+            f"(max {cfg.max_feud_leak}), accuracy {sc['accuracy']:.3f}; keeping the last good list"
         )
         _write_report(report, data_dir, dump_name, log)
         return report
 
     live = {r["title"]: r["id"] for r in records if r["wiki_status"] == "live"}
     titles = {v: k for k, v in live.items()}
-    mentions = collect(iter_pages(xml), live, cfg)
+    mentions = enrich(collect(iter_pages(xml), live, cfg), by_id)
     key = default_key(cfg)
     cache = LabelCache(conn / "labels.jsonl")
     uncached = len({key(m) for m in mentions if cache.get(key(m)) is None})

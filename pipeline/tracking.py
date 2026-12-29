@@ -102,7 +102,10 @@ def log_connections_eval(report: dict, data_dir: Path) -> str:
         client.log_param(rid, k, report[k])
     metrics = dict(report["eval"])
     metrics.update(report.get("counts", {}))
-    for k in ("accuracy", "feud_leak", "edges", "creators_connected"):
+    for k in (
+        "accuracy", "feud_leak", "hung_out_precision", "hung_out_recall", "edges",
+        "creators_connected",
+    ):  # fmt: skip
         if k in metrics:
             client.log_metric(rid, k, float(metrics[k]))
     client.log_text(rid, json.dumps(report, indent=1, ensure_ascii=False), "report.json")

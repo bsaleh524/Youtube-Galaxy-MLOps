@@ -63,7 +63,10 @@ hubs:
   - fandom_370596  # Microsoft
   - fandom_370168  # XBOX
   - fandom_4776    # Machinima
-model: mlx-community/Qwen2.5-7B-Instruct-4bit
-prompt_version: "1"
-min_accuracy: 0.90
+# Chosen by the owner 2026-12-28 from the test set (accuracy 0.80, hung_out precision 0.857).
+model: mlx-community/Qwen2.5-14B-Instruct-4bit
+prompt_version: "3"
+# Pass mark: of the mentions the model calls hung_out, at least 85% must really be hung_out,
+# and at most one real feud may be called hung_out.
+min_hung_out_precision: 0.85
 max_feud_leak: 1

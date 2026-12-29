@@ -77,11 +77,21 @@ def test_score_and_feud_leak():
     assert {w["gold"] for w in s["wrong"]} == {"feud", "mention"}
 
 
-def test_passes_bar():
+def test_score_precision_recall():
+    m1, m2, m3, m4 = M("a", "b", "1"), M("a", "b", "2"), M("a", "b", "3"), M("a", "b", "4")
+    items = [(m1, "hung_out"), (m2, "hung_out"), (m3, "feud"), (m4, "mention")]
+    s = C.score(items, fake({m1: "hung_out", m2: "mention", m3: "hung_out", m4: "mention"}))
+    assert s["hung_out_precision"] == 0.5 and s["hung_out_recall"] == 0.5
+    none = C.score(items, fake({m1: "feud", m2: "mention", m3: "feud", m4: "mention"}))
+    assert none["hung_out_precision"] == 0.0 and none["hung_out_recall"] == 0.0
+
+
+def test_passes_uses_precision_and_leak():
     cfg = load_config()
-    assert C.passes({"accuracy": 0.90, "feud_leak": 1}, cfg)
-    assert not C.passes({"accuracy": 0.89, "feud_leak": 1}, cfg)
-    assert not C.passes({"accuracy": 0.95, "feud_leak": 2}, cfg)
+    assert cfg.min_hung_out_precision == 0.85 and cfg.max_feud_leak == 1
+    assert C.passes({"accuracy": 0.10, "hung_out_precision": 0.85, "feud_leak": 1}, cfg)
+    assert not C.passes({"accuracy": 0.99, "hung_out_precision": 0.84, "feud_leak": 1}, cfg)
+    assert not C.passes({"accuracy": 0.99, "hung_out_precision": 0.95, "feud_leak": 2}, cfg)
 
 
 # --- the step -----------------------------------------------------------------------------
@@ -89,7 +99,7 @@ def test_passes_bar():
 
 def rec(pid, title):
     return {
-        "id": f"fandom_{pid}", "title": title, "description": "d", "thumbnail": "t",
+        "id": f"fandom_{pid}", "title": title, "description": f"{title} makes videos.", "thumbnail": "t",
         "youtube_url": "u", "url": f"https://x/{pid}", "channels": [], "wiki_status": "live",
     }  # fmt: skip
 
@@ -160,7 +170,7 @@ def do_run(monkeypatch, tmp_path, data_dir, pages, testset, factory, dump="d1", 
 
 def loose_cfg():
     c = load_config()
-    return Config(c.drama, c.not_content, c.hubs, c.model, c.prompt_version, 0.6, 1)
+    return Config(c.drama, c.not_content, c.hubs, c.model, c.prompt_version, 0.5, 1)
 
 
 def test_load_testset(tmp_path):
@@ -175,14 +185,32 @@ def test_run_writes_current_and_report(tmp_path, monkeypatch):
     assert out["passed"] is True
     cur = json.loads((data_dir / "connections" / "current.json").read_text(encoding="utf-8"))
     assert set(cur) == {"dump", "snapshot_sha256", "model", "prompt_version", "eval", "edges"}
-    assert cur["dump"] == "d1" and set(cur["eval"]) == {"accuracy", "feud_leak"}
+    assert cur["dump"] == "d1" and set(cur["eval"]) == {
+        "accuracy", "feud_leak", "hung_out_precision", "hung_out_recall"
+    }
     (e,) = cur["edges"]
     assert (e["a"], e["b"], e["hung_out"], e["mutual"]) == ("fandom_1", "fandom_2", 1, False)
     assert [r["label"] for r in e["reasons"]] == ["hung_out", "feud"]
     run_dir = data_dir / "runs" / "connections-d1"
     assert (run_dir / "report.json").exists() and (run_dir / "report.md").exists()
     md = (run_dir / "report.md").read_text(encoding="utf-8")
-    assert "Alpha" in md and "accuracy" in md.lower()
+    assert "Alpha" in md and "accuracy" in md.lower() and "precision" in md.lower()
+
+
+def test_run_enriches_mentions(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    seen = []
+
+    def factory(model):
+        def labeller(ms):
+            seen.extend(ms)
+            return [table[m.sentence] for m in ms]
+
+        return labeller
+
+    do_run(monkeypatch, tmp_path, data_dir, pages, testset, factory)
+    assert seen and all(m.src_intro and m.dst_intro for m in seen)
+    assert {m.src_intro for m in seen} >= {"Alpha makes videos."}
 
 
 def test_run_skips_when_inputs_unchanged(tmp_path, monkeypatch):
@@ -198,7 +226,7 @@ def test_failed_check_keeps_last_good(tmp_path, monkeypatch):
     cur = data_dir / "connections" / "current.json"
     cur.parent.mkdir(parents=True)
     cur.write_bytes(b'{"old": true}\n')
-    cfg = load_config()  # real bar: 0.90
+    cfg = load_config()  # real bar: precision 0.85
     out = do_run(monkeypatch, tmp_path, data_dir, pages, testset, Factory(table), cfg=cfg)
     assert out["passed"] is False
     assert cur.read_bytes() == b'{"old": true}\n'
