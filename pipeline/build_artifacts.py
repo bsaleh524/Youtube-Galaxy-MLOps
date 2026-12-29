@@ -199,7 +199,7 @@ def build(
         })
         _dump(tmp / "neighbors.json", {rid: [ids[j] for j in model.neighbors[i]] for i, rid in enumerate(ids)})
 
-        known = set(ids)
+        known = {rid for rid in ids if records[rid]["wiki_status"] == "live"}  # no links to removed creators
         _dump(tmp / "connections.json", {
             cid: kept
             for cid, others in (connections or {}).items()

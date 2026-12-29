@@ -288,6 +288,16 @@ def test_build_writes_connections(tmp_path, built):
     assert "connections.json" in load(out, "manifest.json")["files"]
 
 
+def test_connections_only_for_live_creators(tmp_path, built):
+    _, records, X, model = built
+    a, b, c = model.ids[:3]
+    records = {k: dict(v) for k, v in records.items()}
+    records[c]["wiki_status"] = "deleted"
+    out = build(records, X, model, {}, tmp_path / "live", "20261118-000004-abcdef12",
+                connections={a: [b, c], b: [a, c], c: [a]})  # fmt: skip
+    assert load(out, "connections.json") == {a: [b], b: [a]}
+
+
 def test_build_without_connections_file(tmp_path, built):
     out = _build_with(tmp_path, built, {}, name="nc")
     assert load(out, "connections.json") == {}
