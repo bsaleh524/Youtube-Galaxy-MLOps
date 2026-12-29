@@ -54,13 +54,15 @@ public_html/                    your site root: only index.html and home.css are
 
 ```bash
 make pipeline          # newest data in data/artifacts/galaxy/, then eval + gate (stops if the gate fails)
-make web-build         # the map's code into web/dist
+make web-build         # the map's code into web/dist, the bingo page into web/dist-bingo
 make preview           # look at it locally: http://localhost:8080/ (and the phone address it prints)
 make publish-dry       # connects read-only and lists every file it would upload, plus any warnings
 make publish           # uploads, then checks https://spookypharaoh.com/galaxy/manifest.json
 ```
 
 `make publish` ends with `live: … reports <version>` when the check passes, then `champion: build <version>`.
+
+**Bingo page.** `make publish` also uploads the 2027 drama bingo page to `public_html/bingo/` (it warns and skips it if `make web-build` hasn't built `web/dist-bingo`). `make publish-bingo` uploads only that page; it needs no build or gate. Squares live in `web/bingo/squares.txt`.
 
 **Quality gate.** `make publish` and `make publish-chat` first check `data/runs/eval-<version>/gate.json`. With no gate result, a failed one, or one older than the latest `make eval`, they stop with `ERROR: …` and upload nothing. Fix: `make eval` then `make gate` (see README § Quality gate). To publish anyway, run `uv run python -m pipeline.publish all --no-gate`; it warns, and the build does not become the MLflow champion. `make publish-dry` shows the gate result but never stops. Rollbacks and `--to-dir` staging skip the gate.
 
