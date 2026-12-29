@@ -136,6 +136,14 @@ rm -rf .superpowers/sdd/2026-12-28-plan-9-connections
 rm -rf ~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-7B-Instruct-4bit ~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-3B-Instruct-4bit
 ```
 
+### Plan 10 ledger (added 2026-12-29)
+
+`.superpowers/sdd/2026-12-29-plan-10-bingo/`: the plan's ledger, briefs and review diff (git-ignored, under 1 MB). Delete it after the PR merges.
+
+```bash
+rm -rf .superpowers/sdd/2026-12-29-plan-10-bingo
+```
+
 ## Done
 
 _(nothing yet)_
