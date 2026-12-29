@@ -1,6 +1,5 @@
 # 2027 Creator Drama Bingo squares: one per line. Lines starting with # are headings.
 # Generic event types only: no real names, nothing about health, family or private life.
-# Squares under "## Spicy" are used only when the "Spicy squares" box is ticked.
 
 # Apologies and comebacks
 A creator posts a tearful apology video
@@ -54,7 +53,7 @@ A creator moves cities and vlogs about it
 A creator reacts to their own cringe old videos
 A reality-show style creator event happens
 
-## Spicy
+# Scandals
 A major controversy costs a creator several sponsors
 A creator's legal dispute becomes public
 A creator announces an extended hiatus

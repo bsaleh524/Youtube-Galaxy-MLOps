@@ -40,20 +40,13 @@ export function mountBingo(root: HTMLElement, pool: Pool, opts: BingoOptions): v
   root.append(grid, codeLine);
 
   const controls = el("div", "bingo-controls");
-  const spicyLabel = el("label", "bingo-spicy");
-  const spicy = el("input");
-  spicy.type = "checkbox";
-  spicy.checked = decoded?.spicy ?? false;
-  spicyLabel.append(spicy, document.createTextNode(" Spicy squares"));
   const download = button("Download image", () => opts.onDownload?.(code, squares));
   download.hidden = !opts.onDownload;
   controls.append(
-    button("Shuffle", () => show(newCode(spicy.checked, random))),
+    button("Shuffle", () => show(newCode(false, random))),
     button("Print", () => window.print()),
     download,
-    spicyLabel,
   );
-  spicy.addEventListener("change", () => show(newCode(spicy.checked, random)));
   root.append(controls, el("p", "bingo-disclaimer", DISCLAIMER));
   const back = el("a", "bingo-back", "← SpookyPharaoh");
   back.href = "/";

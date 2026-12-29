@@ -24,8 +24,7 @@ function setup(search = "", opts: { onDownload?: (code: string, squares: string[
   const code = () => root.querySelector(".bingo-code")?.textContent?.replace("Card ", "") ?? "";
   const button = (label: string) =>
     [...root.querySelectorAll("button")].find((b) => b.textContent === label) as HTMLButtonElement | undefined;
-  const toggle = () => root.querySelector<HTMLInputElement>("input[type=checkbox]")!;
-  return { root, replaced, cells, code, button, toggle };
+  return { root, replaced, cells, code, button };
 }
 
 describe("mountBingo", () => {
@@ -69,17 +68,18 @@ describe("mountBingo", () => {
     expect(replaced.at(-1)).toBe(`/bingo/?card=${code()}`);
   });
 
-  it("spicy toggle deals a spicy card", () => {
-    const { code, toggle } = setup("");
-    expect(toggle().checked).toBe(false);
-    toggle().checked = true;
-    toggle().dispatchEvent(new Event("change"));
-    expect(decodeCode(code())?.spicy).toBe(true);
+  it("has no spicy toggle", () => {
+    const { root } = setup("");
+    expect(root.querySelector("input[type=checkbox]")).toBeNull();
+    expect(root.textContent).not.toContain("Spicy");
   });
 
-  it("a spicy code opens with the toggle checked", () => {
-    const { toggle } = setup(`?card=${encodeCode(3, true)}`);
-    expect(toggle().checked).toBe(true);
+  it("an old spicy code still opens, and shuffling from it deals a normal card", () => {
+    const old = encodeCode(3, true);
+    const { code, button } = setup(`?card=${old}`);
+    expect(code()).toBe(old);
+    button("Shuffle")!.click();
+    expect(decodeCode(code())?.spicy).toBe(false);
   });
 
   it("print button calls window.print", () => {
