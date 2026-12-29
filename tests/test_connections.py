@@ -309,6 +309,20 @@ def test_main_no_dump_exits_1(tmp_path, monkeypatch, capsys):
     assert "no dump found" in capsys.readouterr().err
 
 
+def test_main_skips_when_another_run_holds_the_lock(tmp_path, monkeypatch, capsys):
+    import fcntl
+
+    monkeypatch.setattr(
+        "pipeline.config.load_settings", lambda: type("S", (), {"data_dir": tmp_path})()
+    )
+    (tmp_path / "connections").mkdir()
+    with open(tmp_path / "connections" / ".lock", "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert C.main([]) == 0  # would be 1 ("no dump found") if it ran
+    assert "connections already running; skipping" in capsys.readouterr().err
+    assert C.main([]) == 1  # lock released: runs normally
+
+
 def test_mention_key_used_by_default(tmp_path):
     cfg = load_config()
     m = M("a", "b")

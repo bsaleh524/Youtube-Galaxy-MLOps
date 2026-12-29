@@ -13,6 +13,7 @@ candidate mention (enriched the same way; cached, resumable), keeps pairs with a
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -359,10 +360,23 @@ def run(
 
 def main(argv=None) -> int:
     from pipeline.config import load_settings
+
+    data_dir = load_settings().data_dir
+    lock_path = data_dir / "connections" / ".lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            _log_stderr("connections already running; skipping")
+            return 0
+        return _main(data_dir)  # the lock is held until the file closes
+
+
+def _main(data_dir: Path) -> int:
     from pipeline.dump_fetch import latest
     from pipeline.import_dump import _extract_latest
 
-    data_dir = load_settings().data_dir
     dumps_dir = data_dir / "dumps"
     info = latest(dumps_dir)
     if info is None:
