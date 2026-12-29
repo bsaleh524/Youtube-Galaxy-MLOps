@@ -127,8 +127,9 @@ airflow:
 web-dev:
 	cd web && npm run dev
 
-web-build:   ## build the galaxy site into web/dist (SITE_BASE_PATH, default /galaxy/)
+web-build:   ## build the galaxy site into web/dist (SITE_BASE_PATH, default /galaxy/) and the bingo page into web/dist-bingo
 	cd web && SITE_BASE_PATH=$${SITE_BASE_PATH:-/galaxy/} npm run build
+	cd web && npm run build:bingo
 
 worker-dev:
 	cd worker && npm run dev

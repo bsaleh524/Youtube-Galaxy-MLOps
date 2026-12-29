@@ -1,0 +1,57 @@
+/* Colours match web/home/home.css. */
+:root {
+  --bg: #07070f;
+  --panel: #121222;
+  --line: #2a2a48;
+  --text: #ecebff;
+  --muted: #a3a2c2;
+  --accent: #9d8cff;
+  --focus: #ffd166;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 20%, #1a1a40 0%, var(--bg) 70%);
+}
+main { width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: clamp(1.6rem, 6vw, 2.6rem); margin: 0 0 20px; letter-spacing: -0.02em; text-align: center; }
+
+.bingo-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+}
+.bingo-grid li {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 6px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+  font-size: clamp(0.55rem, 1.9vw, 0.9rem); line-height: 1.2; overflow: hidden;
+  overflow-wrap: anywhere; hyphens: auto;
+}
+.bingo-grid li.free { background: var(--accent); color: var(--bg); font-weight: 700; font-size: clamp(0.8rem, 3vw, 1.3rem); }
+
+.bingo-code { text-align: center; color: var(--muted); font-family: ui-monospace, Menlo, monospace; margin: 12px 0; letter-spacing: 0.08em; }
+.bingo-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin: 8px 0 16px; }
+.bingo-controls button {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 16px; cursor: pointer;
+}
+.bingo-controls button:hover { border-color: var(--accent); }
+.bingo-controls button:focus-visible, .bingo-spicy input:focus-visible, .bingo-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bingo-spicy { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.bingo-disclaimer { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
+.bingo-back { display: block; text-align: center; color: var(--accent); }
+
+@media print {
+  @page { margin: 12mm; }
+  :root, body { background: #fff; color: #000; }
+  main { max-width: none; padding: 0; }
+  h1 { color: #000; }
+  .bingo-grid { gap: 0; border: 2px solid #000; }
+  .bingo-grid li { background: #fff; color: #000; border: 1px solid #000; border-radius: 0; font-size: 10pt; }
+  .bingo-grid li.free { background: #fff; color: #000; }
+  .bingo-code, .bingo-disclaimer { color: #000; }
+  .bingo-controls, .bingo-back { display: none; }
+  .bingo-grid li { break-inside: avoid; }
+}

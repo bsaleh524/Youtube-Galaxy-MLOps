@@ -25,6 +25,7 @@ data/dumps/
 # Node
 node_modules/
 web/dist/
+web/dist-bingo/
 web/.devdata/
 worker/.wrangler/
 worker/assets/*
