@@ -101,3 +101,14 @@ def test_connections_task_timeout(dag):
     from datetime import timedelta
 
     assert dag.get_task("connections").execution_timeout == timedelta(hours=48)
+
+
+def test_pipeline_runs_even_if_connections_failed(dag):
+    assert getattr(dag.get_task("pipeline").trigger_rule, "value", None) == "all_done"
+
+
+def test_connections_task_retries_once(dag):
+    from datetime import timedelta
+
+    task = dag.get_task("connections")
+    assert task.retries == 1 and task.retry_delay == timedelta(minutes=5)
