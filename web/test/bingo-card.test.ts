@@ -10,6 +10,7 @@ import {
   newCode,
   parsePool,
   type Pool,
+  winningCells,
 } from "../src/bingo/card";
 
 const MAX_SEED = Math.floor(31 ** 6 / 2) - 1;
@@ -100,5 +101,21 @@ describe("squares.txt", () => {
     expect(pool.spicy).toHaveLength(4);
     expect(new Set(lines).size).toBe(lines.length);
     for (const l of lines) expect(l.length).toBeLessThanOrEqual(90);
+  });
+});
+
+describe("winningCells", () => {
+  const marks = (idx: number[]) => Array.from({ length: 25 }, (_, i) => idx.includes(i));
+  it("no line, no winners", () => {
+    expect(winningCells(marks([0, 1, 2, 3, 12]))).toEqual([]);
+  });
+  it("a row, a column and both diagonals win", () => {
+    expect(winningCells(marks([5, 6, 7, 8, 9]))).toEqual([5, 6, 7, 8, 9]);
+    expect(winningCells(marks([2, 7, 12, 17, 22]))).toEqual([2, 7, 12, 17, 22]);
+    expect(winningCells(marks([0, 6, 12, 18, 24]))).toEqual([0, 6, 12, 18, 24]);
+    expect(winningCells(marks([4, 8, 12, 16, 20]))).toEqual([4, 8, 12, 16, 20]);
+  });
+  it("two lines return every winning cell once, sorted", () => {
+    expect(winningCells(marks([0, 1, 2, 3, 4, 5, 10, 15, 20]))).toEqual([0, 1, 2, 3, 4, 5, 10, 15, 20]);
   });
 });

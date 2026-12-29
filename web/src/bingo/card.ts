@@ -81,3 +81,17 @@ export function dealCard(pool: Pool, code: string): string[] {
   const picked = squares.slice(0, 24);
   return [...picked.slice(0, 12), FREE, ...picked.slice(12)];
 }
+
+const LINES: number[][] = [
+  ...[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => r * 5 + c)), // rows
+  ...[0, 1, 2, 3, 4].map((c) => [0, 1, 2, 3, 4].map((r) => r * 5 + c)), // columns
+  [0, 6, 12, 18, 24],
+  [4, 8, 12, 16, 20],
+];
+
+/** Indices (sorted, each once) of every cell on a fully marked row, column or diagonal. */
+export function winningCells(marked: boolean[]): number[] {
+  const win = new Set<number>();
+  for (const line of LINES) if (line.every((i) => marked[i])) line.forEach((i) => win.add(i));
+  return [...win].sort((a, b) => a - b);
+}

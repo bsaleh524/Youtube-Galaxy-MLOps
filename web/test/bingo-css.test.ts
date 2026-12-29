@@ -15,3 +15,9 @@ it("cells may grow taller than wide, so a long square makes its row taller", () 
   expect(base).not.toMatch(/aspect-ratio/);
   expect(base).toMatch(/min-height/);
 });
+
+it("a winning line is gold even on marked cells (the win rule outranks the marked rule)", () => {
+  // `.bingo-grid li.marked:not(.free)` has the specificity of two classes + an element; the gold rule must
+  // name `li.marked.win` (or more) or marked cells in a winning line stay purple.
+  expect(css).toMatch(/\.bingo-grid li\.marked\.win[^{]*\{[^}]*linear-gradient/);
+});

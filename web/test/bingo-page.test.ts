@@ -99,3 +99,40 @@ describe("mountBingo", () => {
     expect(onDownload).toHaveBeenCalledWith(c, dealCard(POOL, c));
   });
 });
+
+describe("marking squares", () => {
+  const cellEls = (root: HTMLElement) => [...root.querySelectorAll<HTMLButtonElement>("ol.bingo-grid li button")];
+
+  it("FREE starts marked; clicking a square marks it, clicking again unmarks it", () => {
+    const { root } = setup(`?card=${encodeCode(5, false)}`);
+    const cells = cellEls(root);
+    expect(cells).toHaveLength(25);
+    expect(cells[12].getAttribute("aria-pressed")).toBe("true");
+    cells[0].click();
+    expect(cells[0].getAttribute("aria-pressed")).toBe("true");
+    expect(cells[0].closest("li")!.classList.contains("marked")).toBe(true);
+    cells[0].click();
+    expect(cells[0].getAttribute("aria-pressed")).toBe("false");
+    expect(cells[0].closest("li")!.classList.contains("marked")).toBe(false);
+  });
+
+  it("five in a row turns those cells gold, and unmarking one clears it", () => {
+    const { root } = setup(`?card=${encodeCode(5, false)}`);
+    const cells = cellEls(root);
+    for (const i of [10, 11, 13, 14]) cells[i].click(); // middle row with FREE at 12
+    const win = () => [...root.querySelectorAll("ol.bingo-grid li.win")].length;
+    expect(win()).toBe(5);
+    expect(root.querySelector(".bingo-grid")!.classList.contains("has-bingo")).toBe(true);
+    cells[11].click();
+    expect(win()).toBe(0);
+    expect(root.querySelector(".bingo-grid")!.classList.contains("has-bingo")).toBe(false);
+  });
+
+  it("shuffle clears the marks", () => {
+    const { root, button } = setup(`?card=${encodeCode(5, false)}`);
+    cellEls(root)[0].click();
+    button("Shuffle")!.click();
+    const marked = cellEls(root).filter((c) => c.getAttribute("aria-pressed") === "true");
+    expect(marked).toHaveLength(1); // only FREE
+  });
+});
