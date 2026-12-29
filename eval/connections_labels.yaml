@@ -1,6 +1,7 @@
 # Hand-labelled candidate mentions for the connections check (pipeline/connections.py).
 # Sentences are quoted from the YouTube Wiki (Fandom), CC BY-SA 3.0; each item links its source page.
 # Labels: hung_out | feud | mention. Labelled 2026-12-28 by Claude; owner may correct.
+# Family (siblings, parents, children) counts as hung_out (owner, 2026-12-28).
 # Drawn with scripts/connections_candidates_sample.py (--n 400 --seed 9) plus targeted searches of
 # the same collect() output; section and sentence are exactly what collect() produced.
 - src: fandom_100349
@@ -49,7 +50,7 @@
   dst_title: VanossGaming
   section: Collaborations
   sentence: Through two other YouTubers, he met and befriended Lui Calibre in 2012, who introduced him to VanossGaming.
-  label: hung_out
+  label: mention
   source: https://youtube.fandom.com/wiki/Nogla
 - src: fandom_113366
   dst: fandom_38693
@@ -121,7 +122,7 @@
   dst_title: VanossGaming
   section: Content / The Crew
   sentence: He met Lui Calibre through Daithi De Nogla, VanossGaming through Lui, and then met I AM WILDCAT and Moo Snuckel through Vanoss.
-  label: hung_out
+  label: mention
   source: https://youtube.fandom.com/wiki/BasicallyIDoWrk
 - src: fandom_122901
   dst: fandom_38693
@@ -385,7 +386,7 @@
   dst_title: Jordan B Peterson
   section: ''
   sentence: She is the daughter of Jordan Peterson.
-  label: mention
+  label: hung_out
   source: https://youtube.fandom.com/wiki/Mikhaila_Peterson
 - src: fandom_384444
   dst: fandom_396854
@@ -1249,7 +1250,7 @@
   dst_title: Burdie
   section: Trivia
   sentence: He and Burdie are twin brothers.
-  label: mention
+  label: hung_out
   source: https://youtube.fandom.com/wiki/Engween
 - src: fandom_381911
   dst: fandom_123923
