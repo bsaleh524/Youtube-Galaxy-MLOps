@@ -24,9 +24,11 @@ h1 { font-size: clamp(1.6rem, 6vw, 2.6rem); margin: 0 0 20px; letter-spacing: -0
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
 }
 .bingo-grid li {
-  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 6px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
-  font-size: clamp(0.55rem, 1.9vw, 0.9rem); line-height: 1.2; overflow: hidden;
+  /* About square (cell width ≈ 18vw up to 140px), but a long square may make its row taller instead of
+     being cut off. */
+  min-height: min(140px, 18vw); display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 6px 4px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+  font-size: clamp(0.6rem, 1.9vw, 0.9rem); line-height: 1.2;
   overflow-wrap: anywhere; hyphens: auto;
 }
 .bingo-grid li.free { background: var(--accent); color: var(--bg); font-weight: 700; font-size: clamp(0.8rem, 3vw, 1.3rem); }
@@ -49,7 +51,7 @@ h1 { font-size: clamp(1.6rem, 6vw, 2.6rem); margin: 0 0 20px; letter-spacing: -0
   main { max-width: none; padding: 0; }
   h1 { color: #000; }
   .bingo-grid { gap: 0; border: 2px solid #000; }
-  .bingo-grid li { background: #fff; color: #000; border: 1px solid #000; border-radius: 0; font-size: 10pt; }
+  .bingo-grid li { background: #fff; color: #000; border: 1px solid #000; border-radius: 0; font-size: 10pt; min-height: 34mm; }
   .bingo-grid li.free { background: #fff; color: #000; }
   .bingo-code, .bingo-disclaimer { color: #000; }
   .bingo-controls, .bingo-back { display: none; }
