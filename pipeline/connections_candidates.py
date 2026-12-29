@@ -50,6 +50,10 @@ class Mention:
     dst_title: str
     section: str
     sentence: str
+    # Filled by connections_label.enrich (snapshot intros, surrounding sentences); collect() leaves them empty.
+    src_intro: str = ""
+    dst_intro: str = ""
+    context: str = ""
 
 
 @dataclass(frozen=True)
@@ -59,7 +63,7 @@ class Config:
     hubs: frozenset[str]
     model: str
     prompt_version: str
-    min_accuracy: float
+    min_hung_out_precision: float
     max_feud_leak: int
 
 
@@ -75,7 +79,7 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
         hubs=frozenset(raw.get("hubs") or []),
         model=raw["model"],
         prompt_version=str(raw["prompt_version"]),
-        min_accuracy=float(raw["min_accuracy"]),
+        min_hung_out_precision=float(raw["min_hung_out_precision"]),
         max_feud_leak=int(raw["max_feud_leak"]),
     )
 
