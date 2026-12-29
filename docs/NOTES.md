@@ -536,3 +536,6 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
 - First full run ≈ 36 h (36,221 × 3.6 s), resumable; not run yet — owner will run it on a later night
   (`caffeinate -i make connections`) or let a Sunday run do it (DAG timeout 48 h). Until it has passed,
   the panel shows no "Hung out with". Weekly runs afterwards only label new or changed sentences.
+- Two levers in `pipeline/connections.yaml`: `hubs` (drop a page as source and target) and `blocked_pairs`
+  (never connect two creator ids). Editing either, or the test set, makes the next `make connections`
+  re-run quickly from the label cache. Only one run can happen at a time (a second one logs and exits 0).
