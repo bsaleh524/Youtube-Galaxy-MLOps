@@ -37,8 +37,9 @@ with DAG(
 ) as dag:
     fetch_dump = _make("fetch_dump", "fetch-dump")
     import_dump = _make("import_dump", "import-dump")
-    # Labels creator-page mentions with the local AI (slow on a big import); resumable, so a retry is cheap.
-    connections = _make("connections", "connections", execution_timeout=timedelta(hours=12))
+    # Labels creator-page mentions with the local AI: a first full run takes ~32 h (and may start on
+    # a Sunday), later runs only label new mentions. Resumable, so a retry is cheap.
+    connections = _make("connections", "connections", execution_timeout=timedelta(hours=48))
     # A failing quality gate exits non-zero, which stops the run (no changes entry, no publish).
     # A rerun from the same inputs fails again (it never "skips" a failed build).
     # One retry as a backstop for a flaky step (embeddings are cached, so a retry is cheap).

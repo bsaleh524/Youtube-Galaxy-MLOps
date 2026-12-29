@@ -100,4 +100,4 @@ def test_pipeline_task_retries_once(dag):
 def test_connections_task_timeout(dag):
     from datetime import timedelta
 
-    assert dag.get_task("connections").execution_timeout == timedelta(hours=12)
+    assert dag.get_task("connections").execution_timeout == timedelta(hours=48)
