@@ -100,6 +100,14 @@ def test_hubs_and_non_live_dropped():
     assert [m.dst for m in got] == ["fandom_2"]  # Ghost (id 9) is not live, so not a source
 
 
+def test_hub_page_is_not_a_source():
+    from dataclasses import replace
+
+    cfg = replace(CFG, hubs=frozenset({"fandom_1"}))
+    got = collect([page(1, "Alpha", "[[Beta]]"), page(2, "Beta", "[[Alpha]]")], LIVE, cfg)
+    assert got == []  # Alpha is a hub: not a source, and Beta's link to it is dropped
+
+
 def test_redirect_and_namespace_rules():
     pages = [
         page(5, "Bee", "#REDIRECT [[Beta]]", redirect=True),
