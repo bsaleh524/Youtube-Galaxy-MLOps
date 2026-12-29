@@ -2,7 +2,7 @@
 import { dealCard, decodeCode, newCode, winningCells, type Pool } from "./card";
 
 export const TITLE = "2027 Creator Drama Bingo";
-export const DISCLAIMER = "A joke, not an accusation. No real names on any square.";
+export const DISCLAIMER = "A joke, not an accusation.";
 
 export interface BingoOptions {
   location: Location;

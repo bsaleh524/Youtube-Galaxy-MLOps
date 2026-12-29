@@ -36,7 +36,8 @@ describe("mountBingo", () => {
     expect(root.querySelectorAll("li.free")).toHaveLength(1);
     expect(code()).toBe(encodeCode(5, false));
     expect(root.querySelector("h1")?.textContent).toBe("2027 Creator Drama Bingo");
-    expect(root.textContent).toContain("A joke, not an accusation. No real names on any square.");
+    expect(root.textContent).toContain("A joke, not an accusation.");
+    expect(root.textContent).not.toContain("No real names");
   });
 
   it("opens the card from ?card= (lowercase ok)", () => {
