@@ -122,6 +122,20 @@ Keep the newest build `20261228-053244-10618494` and the live build `20261227-22
 rm -rf .superpowers/sdd/2026-12-27-plan-7-tsne-layout
 ```
 
+### Plan 9 leftovers (added 2026-12-29)
+
+`.superpowers/sdd/2026-12-28-plan-9-connections/`: the plan's ledger, briefs, review diffs and a saved
+patch of an accidental repo-wide reformat (git-ignored, a few MB). Delete it after the PR merges.
+
+Unused AI models downloaded while choosing one (the pipeline uses only the 14B model; keep that one):
+`~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-7B-Instruct-4bit` (4.0 GB) and
+`~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-3B-Instruct-4bit` (1.6 GB).
+
+```bash
+rm -rf .superpowers/sdd/2026-12-28-plan-9-connections
+rm -rf ~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-7B-Instruct-4bit ~/.cache/huggingface/hub/models--mlx-community--Qwen2.5-3B-Instruct-4bit
+```
+
 ## Done
 
 _(nothing yet)_
