@@ -219,7 +219,7 @@ def collect(pages: Iterable[Page], live: dict[str, str], cfg: Config) -> list[Me
         if page.redirect:
             if (target := _redirect_target(page.text)) is not None:
                 redirects[normalize_title(page.title)] = normalize_title(target)
-        elif page.ns == 0 and (cid := f"fandom_{page.id}") in live_ids:
+        elif page.ns == 0 and (cid := f"fandom_{page.id}") in live_ids and cid not in cfg.hubs:
             sources.append((cid, page.title, page_links(page.text, cfg)))
     resolve = title_index(live, redirects)
     mentions = []
