@@ -218,7 +218,8 @@ def mlx_labeller(model_id: str) -> Labeller:
             full = tokenizer.apply_chat_template(
                 build_prompt(m), add_generation_prompt=True, tokenize=False
             )
-            assert full.startswith(prefix), "prompt does not start with the cached prefix"
+            if not full.startswith(prefix):
+                raise RuntimeError("prompt does not start with the cached prefix")
             rest = tokenizer.encode(full[len(prefix) :], add_special_tokens=False)
             out = generate(
                 model, tokenizer, prompt=rest, max_tokens=32, prompt_cache=copy.deepcopy(base)
