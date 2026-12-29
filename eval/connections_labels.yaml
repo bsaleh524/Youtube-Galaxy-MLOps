@@ -1,0 +1,1286 @@
+# Hand-labelled candidate mentions for the connections check (pipeline/connections.py).
+# Sentences are quoted from the YouTube Wiki (Fandom), CC BY-SA 3.0; each item links its source page.
+# Labels: hung_out | feud | mention. Labelled 2026-12-28 by Claude; owner may correct.
+# Family (siblings, parents, children) counts as hung_out (owner, 2026-12-28).
+# Drawn with scripts/connections_candidates_sample.py (--n 400 --seed 9) plus targeted searches of
+# the same collect() output; section and sentence are exactly what collect() produced.
+- src: fandom_100349
+  dst: fandom_20660
+  src_title: Muyskerm
+  dst_title: Markiplier
+  section: ''
+  sentence: He is friends with Markiplier, LordMinion777 and jacksepticeye.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Muyskerm
+- src: fandom_100445
+  dst: fandom_384444
+  src_title: H3h3Productions
+  dst_title: HasanAbi
+  section: ''
+  sentence: g with his multiple online feuds with other creators, former co-hosts and guests, most notably Keemstar, Trisha Paytas, Dr. Jordan Peterson and Hasan Piker and ultimately culminating in Hila announcing her separation from Ethan in October 2026, alleging that he had an extramarital affair for 6 month
+  label: feud
+  source: https://youtube.fandom.com/wiki/H3h3Productions
+- src: fandom_100445
+  dst: fandom_384444
+  src_title: H3h3Productions
+  dst_title: HasanAbi
+  section: Trivia
+  sentence: Ethan hosted a political podcast called "Leftovers" with Hasan Piker until October 2023, the podcast stopped because of their disagreement on the Gaza Genocide, with Ethan being more sympathetic and supportive of Israel and Hasan being more sympathetic and supportive of Palestine.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/H3h3Productions
+- src: fandom_100445
+  dst: fandom_396854
+  src_title: H3h3Productions
+  dst_title: Jordan B Peterson
+  section: ''
+  sentence: the 2020s, beginning with his multiple online feuds with other creators, former co-hosts and guests, most notably Keemstar, Trisha Paytas, Dr. Jordan Peterson and Hasan Piker and ultimately culminating in Hila announcing her separation from Ethan in October 2026, alleging that he had an extramarita
+  label: feud
+  source: https://youtube.fandom.com/wiki/H3h3Productions
+- src: fandom_100445
+  dst: fandom_114069
+  src_title: H3h3Productions
+  dst_title: DramaAlert
+  section: ''
+  sentence: s reputation began dwindling in the 2020s, beginning with his multiple online feuds with other creators, former co-hosts and guests, most notably Keemstar, Trisha Paytas, Dr. Jordan Peterson and Hasan Piker and ultimately culminating in Hila announcing her separation from Ethan in October 2026, alle
+  label: feud
+  source: https://youtube.fandom.com/wiki/H3h3Productions
+- src: fandom_113366
+  dst: fandom_38693
+  src_title: Nogla
+  dst_title: VanossGaming
+  section: Collaborations
+  sentence: Through two other YouTubers, he met and befriended Lui Calibre in 2012, who introduced him to VanossGaming.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Nogla
+- src: fandom_113366
+  dst: fandom_38693
+  src_title: Nogla
+  dst_title: VanossGaming
+  section: Trivia
+  sentence: He is the third to have a New GMod Player Model (behind VanossGaming and BasicallyIDoWrk and before H2O Delirious).
+  label: mention
+  source: https://youtube.fandom.com/wiki/Nogla
+- src: fandom_121504
+  dst: fandom_20660
+  src_title: Ethan Nestor
+  dst_title: Markiplier
+  section: ''
+  sentence: He is formerly known for being one of Markiplier's video editors (ceased on 2017).
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Ethan_Nestor
+- src: fandom_121504
+  dst: fandom_20660
+  src_title: Ethan Nestor
+  dst_title: Markiplier
+  section: History
+  sentence: He dyed his hair blue on October 16, 2015, around the same time as Markiplier and jacksepticeye.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Ethan_Nestor
+- src: fandom_122865
+  dst: fandom_38693
+  src_title: WILDCAT
+  dst_title: VanossGaming
+  section: ''
+  sentence: He is easily annoyed by ignorance and trollers like Daithi De Nogla and VanossGaming, even though he is a troll himself.
+  label: mention
+  source: https://youtube.fandom.com/wiki/WILDCAT
+- src: fandom_122865
+  dst: fandom_38693
+  src_title: WILDCAT
+  dst_title: VanossGaming
+  section: Alpha Betas
+  sentence: Alpha Betas is a 2021 cartoon created by Chris Bruno & David Lee, produced by 3BLACKDOT and Bush House, and starring Evan Fong, Tyler Wine, Brian Hanby and Marcel Cunningham as the four main characters.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/WILDCAT
+- src: fandom_122865
+  dst: fandom_38693
+  src_title: WILDCAT
+  dst_title: VanossGaming
+  section: Channel / Connections
+  sentence: Besides the usual crew of VanossGaming, H2O Delirious, Daithi De Nogla, BasicallyIDoWrk,  Fourzer0seven, BigJigglyPanda, Terroriser, Moo Snuckel, Mini Ladd and so on, he also frequently collabs with ImMarksman, LEGIQN and other content creators.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/WILDCAT
+- src: fandom_122865
+  dst: fandom_38693
+  src_title: WILDCAT
+  dst_title: VanossGaming
+  section: ​Trivia
+  sentence: He is best friends with VanossGaming, despite how much rage the latter causes him.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/WILDCAT
+- src: fandom_122865
+  dst: fandom_38693
+  src_title: WILDCAT
+  dst_title: VanossGaming
+  section: ​Trivia
+  sentence: He met Vanoss in 2011, after Vanoss commented on his first video. At the time, Vanoss had around 11 subscribers, and WILDCAT had around 18 subscribers.
+  label: mention
+  source: https://youtube.fandom.com/wiki/WILDCAT
+- src: fandom_122901
+  dst: fandom_38693
+  src_title: BasicallyIDoWrk
+  dst_title: VanossGaming
+  section: Content / The Crew
+  sentence: He met Lui Calibre through Daithi De Nogla, VanossGaming through Lui, and then met I AM WILDCAT and Moo Snuckel through Vanoss.
+  label: mention
+  source: https://youtube.fandom.com/wiki/BasicallyIDoWrk
+- src: fandom_122901
+  dst: fandom_38693
+  src_title: BasicallyIDoWrk
+  dst_title: VanossGaming
+  section: Trivia
+  sentence: BasicallyIDoWrk is the second to get a new GMod player model (after VanossGaming).
+  label: mention
+  source: https://youtube.fandom.com/wiki/BasicallyIDoWrk
+- src: fandom_130722
+  dst: fandom_38693
+  src_title: Terroriser
+  dst_title: VanossGaming
+  section: Collaborations
+  sentence: Brian is friends with many fellow content creators, such as VanossGaming, H2ODelirious, I AM WILDCAT, Daithi De Nogla, Jacksepticeye, and others.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Terroriser
+- src: fandom_130722
+  dst: fandom_38693
+  src_title: Terroriser
+  dst_title: VanossGaming
+  section: In-fandom Jokes/gags
+  sentence: In a video titled COD Zombies Funny Moments - Terroriser's Mcdonalds Internet!, while Vanoss, Nogla, and Terroriser are playing Call of Duty, it is shown that Brian was experiencing internet issues while playing in that specific session.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Terroriser
+- src: fandom_147465
+  dst: fandom_38693
+  src_title: Bryce Games
+  dst_title: VanossGaming
+  section: ''
+  sentence: He was also shortly a part of Vanoss Crew.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Bryce_Games
+- src: fandom_170835
+  dst: fandom_38693
+  src_title: BigJigglyPanda
+  dst_title: VanossGaming
+  section: Channel
+  sentence: Panda, along with WILDCAT (whom Panda once played with for a MW3 video) and Moo, received a message from VanossGaming to collaborate and make videos together and form a "crew".
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/BigJigglyPanda
+- src: fandom_184943
+  dst: fandom_38693
+  src_title: Moo
+  dst_title: VanossGaming
+  section: Trivia
+  sentence: He was the first person Vanoss met out of his whole friend group.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Moo
+- src: fandom_191883
+  dst: fandom_38693
+  src_title: Kryoz
+  dst_title: VanossGaming
+  section: Friends
+  sentence: VanossGaming
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Kryoz
+- src: fandom_20660
+  dst: fandom_100349
+  src_title: Markiplier
+  dst_title: Muyskerm
+  section: Career
+  sentence: In particular, he collaborates and is friends with PewDiePie, Jacksepticeye, CinnamonToastKen, muyskerm and LordMinion777, amongst many others.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Markiplier
+- src: fandom_20660
+  dst: fandom_80531
+  src_title: Markiplier
+  dst_title: LordMinion777
+  section: Content / Drunk Minecraft
+  sentence: It mainly features him with his 2 friends muyskerm (Bob) & LordMinion777 (Wade) playing Minecraft while intoxicated.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Markiplier
+- src: fandom_20660
+  dst: fandom_121504
+  src_title: Markiplier
+  dst_title: Ethan Nestor
+  section: ''
+  sentence: He starred alongside Ethan Nestor on the Unus Annus channel.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Markiplier
+- src: fandom_28107
+  dst: fandom_38693
+  src_title: Mr. Sark
+  dst_title: VanossGaming
+  section: Paranormal Action Squad
+  sentence: Paranormal Action Squad was a YouTube Red (now YouTube Premium) animated series starring Mr Sark, SeaNanners, and Vanoss.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Mr._Sark
+- src: fandom_28390
+  dst: fandom_38693
+  src_title: Ohmwrecker / Maskedgamer
+  dst_title: VanossGaming
+  section: ''
+  sentence: 'As of 2016, Ohm plays multiplayer games such as Dead by Daylight, Rainbow Six: Siege, Garry''s Mod, and plenty of others with a wide array of other YouTubers such as VanossGaming, H2ODelirious, Cartoonz, I_AM_WILDCAT, Miniladd, BigJigglyPanda, and many others.'
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Ohmwrecker_/_Maskedgamer
+- src: fandom_306066
+  dst: fandom_38693
+  src_title: GLOCO
+  dst_title: VanossGaming
+  section: Other works
+  sentence: He and his friends run a channel known as PeenoisePlays, which is a channel that features them comedically playing games, co-op and otherwise, similar to that of VanossGaming and friends.
+  label: mention
+  source: https://youtube.fandom.com/wiki/GLOCO
+- src: fandom_384444
+  dst: fandom_100445
+  src_title: HasanAbi
+  dst_title: H3h3Productions
+  section: Collaborations / H3H3
+  sentence: Hasan appeared on Episode 207 of the H3Podcast in August 2020.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/HasanAbi
+- src: fandom_38693
+  dst: fandom_113366
+  src_title: VanossGaming
+  dst_title: Nogla
+  section: Content / Games / Dead Realm
+  sentence: In July 2015, Fong announced that he had been working on a game for the "past six or seven months" as a creative director alongside Daithi De Nogla, Terroriser, Mini Ladd, and Syndicate.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_122865
+  src_title: VanossGaming
+  dst_title: WILDCAT
+  section: Content / Alpha Betas
+  sentence: Alpha Betas is a 2021 cartoon created by Chris Bruno & David Lee, produced by 3BLACKDOT and Bush House, and starring Evan Fong, Tyler Wine, Brian Hanby and Marcel Cunningham as the four main characters.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_122865
+  src_title: VanossGaming
+  dst_title: WILDCAT
+  section: Trivia
+  sentence: He met WILDCAT in 2011, after commenting on his first video. At the time, Vanoss had around 11 subscribers, and WILDCAT had around 18 subscribers.
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_12644
+  src_title: VanossGaming
+  dst_title: SeaNanners Gaming Channel
+  section: Content / Games / Dead Realm
+  sentence: However, there was some controversy after Vanoss, SeaNanners, and Syndicate each uploaded their videos on the game.
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_131817
+  src_title: VanossGaming
+  dst_title: PewDiePie
+  section: ''
+  sentence: Vanoss has often been compared to fellow gaming YouTuber PewDiePie, who also was the most subscribed non-company channel on the site, as they both have a similar style of gaming.
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_20660
+  src_title: VanossGaming
+  dst_title: Markiplier
+  section: ''
+  sentence: From January 2015 to January 2016, he was the second most subscribed gaming channel behind PewDiePie, but since dropped to eighth behind him, elrubiusOMG, Fernanfloo, JuegaGerman, VEGETTA777, Markiplier, and jacksepticeye.
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_39848
+  src_title: VanossGaming
+  dst_title: Jacksepticeye
+  section: Quotes
+  sentence: '"We''re playing with a successful Irish YouTuber" (Making fun of Terroriser, again, when he sees Brian wearing a Jacksepticeye skin in a session of Ben and Ed)'
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_58047
+  src_title: VanossGaming
+  dst_title: TheAngryGrandpaShow
+  section: Content / Before Vanoss & Early Videos
+  sentence: This channel only ever had one known upload, which was a remix of The Angry Grandpa Show, being a predecessor to the later remixes he would do of other Call of Duty channels of the time, such as WhiteBoy7thst and ELPRESADOR, as well as his later musical career.
+  label: mention
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_38693
+  dst: fandom_65232
+  src_title: VanossGaming
+  dst_title: Mini Ladd
+  section: Content / Games / Dead Realm
+  sentence: In July 2015, Fong announced that he had been working on a game for the "past six or seven months" as a creative director alongside Daithi De Nogla, Terroriser, Mini Ladd, and Syndicate.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/VanossGaming
+- src: fandom_454295
+  dst: fandom_100445
+  src_title: Keffals
+  dst_title: H3h3Productions
+  section: Collaborations
+  sentence: Clara has collaborated with fellow YouTubers Shoe0nHead and H3h3Productions.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Keffals
+- src: fandom_556242
+  dst: fandom_38693
+  src_title: E- dubble
+  dst_title: VanossGaming
+  section: Trivia
+  sentence: e-dubble gained popularity on YouTube after YouTuber VanossGaming used his Freestyle Friday song “Hampden Parks” in his GMod Cooking Show video.
+  label: mention
+  source: https://youtube.fandom.com/wiki/E-_dubble
+- src: fandom_56069
+  dst: fandom_38693
+  src_title: Dillon The Hacker
+  dst_title: VanossGaming
+  section: ''
+  sentence: He primarily became popular because of his rant videos about PewDiePie, as well as other YouTubers like VanossGaming, Smosh, Markiplier, Jacksepticeye, and Pyrocynical.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Dillon_The_Hacker
+- src: fandom_575702
+  dst: fandom_38693
+  src_title: Sewsh
+  dst_title: VanossGaming
+  section: History
+  sentence: his channel entered a hiatus and on April 9, 2026; Sewsh uploaded a video titled "The Hunt for GTA 5’s Strongest Player" where he covered GTA Online player and content creator "Lui Calibre" from the VanossGaming crew whilst covering his immense skills and PvP styles throughout GTA Online's lifespan.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Sewsh
+- src: fandom_64814
+  dst: fandom_38693
+  src_title: H2ODelirious
+  dst_title: VanossGaming
+  section: Content
+  sentence: 'In late 2011, H2O Delirious messaged VanossGaming saying how much he liked his Call of Duty: Modern Warfare 3 trolling video.'
+  label: mention
+  source: https://youtube.fandom.com/wiki/H2ODelirious
+- src: fandom_64814
+  dst: fandom_38693
+  src_title: H2ODelirious
+  dst_title: VanossGaming
+  section: Trivia
+  sentence: On August 2017, VanossGaming introduced Delirious in a GMOD Sandbox video saying "he's 6ft tall, 140lb".
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/H2ODelirious
+- src: fandom_80531
+  dst: fandom_20660
+  src_title: LordMinion777
+  dst_title: Markiplier
+  section: Trivia
+  sentence: He once dislocated his wrist while playing Uno with Markiplier.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/LordMinion777
+- src: fandom_65232
+  dst: fandom_122865
+  src_title: Mini Ladd
+  dst_title: WILDCAT
+  section: Channel
+  sentence: One outcome of this is apparent when he did his "REACTING TO MY OWN SUBREDDIT" video, where there was a meme a user created that made fun of I AM WILDCAT, who is one of Mini Ladd's friends of permanently switching over to Fortnite.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Mini_Ladd
+- src: fandom_380924
+  dst: fandom_65232
+  src_title: BriZ
+  dst_title: Mini Ladd
+  section: Content
+  sentence: Some people he has criticized INCLUDE Morgz, EDP445 ImJayStation, Fedmyster, Katerino and Mini Ladd.
+  label: feud
+  source: https://youtube.fandom.com/wiki/BriZ
+- src: fandom_388557
+  dst: fandom_396854
+  src_title: Mikhaila Peterson
+  dst_title: Jordan B Peterson
+  section: ''
+  sentence: She is the daughter of Jordan Peterson.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Mikhaila_Peterson
+- src: fandom_384444
+  dst: fandom_396854
+  src_title: HasanAbi
+  dst_title: Jordan B Peterson
+  section: History
+  sentence: Piker began uploading YouTube videos in January 2018, and his initial content included vlogs involving his political takes, along with criticizing conservatives like Ben Shapiro, Jordan B Peterson and supporters of Donald J Trump.
+  label: feud
+  source: https://youtube.fandom.com/wiki/HasanAbi
+- src: fandom_197064
+  dst: fandom_396854
+  src_title: Knowing Better
+  dst_title: Jordan B Peterson
+  section: Content / Political Views
+  sentence: For example, he pointed out that Jordan B Peterson's rhetoric mirrored that of holocaust deniers and reviewed how coded language can be used like dog whistles for hate groups.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Knowing_Better
+- src: fandom_399462
+  dst: fandom_396854
+  src_title: PSA Sitch
+  dst_title: Jordan B Peterson
+  section: Content
+  sentence: On the flipside, he has defended Sargon of Akkad on several occasions and defended Jordan B Peterson from critiscm as well.
+  label: mention
+  source: https://youtube.fandom.com/wiki/PSA_Sitch
+- src: fandom_454295
+  dst: fandom_318916
+  src_title: Keffals
+  dst_title: PragerU
+  section: Content
+  sentence: Keffals first video was a highlight of her Twitch stream where she criticized PragerU.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Keffals
+- src: fandom_105080
+  dst: fandom_454295
+  src_title: CwcvilleGuardian
+  dst_title: Keffals
+  section: Collaborations / Keffals
+  sentence: On January 16, 2024 Canadian YouTuber Keffals would publish an interview with Chris.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/CwcvilleGuardian
+- src: fandom_531579
+  dst: fandom_454295
+  src_title: GhillieMaster
+  dst_title: Keffals
+  section: Trivia
+  sentence: He was genuinely shocked and disheartened to hear from DK Diego that an influencer (Keffals) allegedly drowned her pet guinea pig.
+  label: mention
+  source: https://youtube.fandom.com/wiki/GhillieMaster
+- src: fandom_18951
+  dst: fandom_142077
+  src_title: Deji
+  dst_title: Liam Payne Official
+  section: Boxing career / Professional career / Deji vs. Swarmz
+  sentence: Deji then proceeded to call out British musician Liam Payne.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Deji
+- src: fandom_100920
+  dst: fandom_491421
+  src_title: JMX
+  dst_title: FaZe Temperrr
+  section: Boxing career / Professional career / JMX vs. Ginty
+  sentence: After the fight, JMX then proceeded to call out FaZe Temperrr, Doctor Mike and Logan Paul.
+  label: feud
+  source: https://youtube.fandom.com/wiki/JMX
+- src: fandom_389069
+  dst: fandom_188389
+  src_title: OiiLuke
+  dst_title: Romell Henry
+  section: Trivia
+  sentence: In 2022, it was reported that Luke and Romell Henry were no longer friends due to Luke not siding with Romell after Luke's family accused Romell of doing something he did not do. This makes it highly unlikely for Luke to return in any future TGFbro videos.
+  label: feud
+  source: https://youtube.fandom.com/wiki/OiiLuke
+- src: fandom_188389
+  dst: fandom_389069
+  src_title: Romell Henry
+  dst_title: OiiLuke
+  section: Trivia
+  sentence: In 2022, it was reported that Romell and Luke Spittle were no longer friends due to Luke not siding with Romell after Luke's family accused Romell of doing something he did not do. This makes it highly unlikely for Luke to return in any future TGFbro videos.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Romell_Henry
+- src: fandom_188389
+  dst: fandom_389069
+  src_title: Romell Henry
+  dst_title: OiiLuke
+  section: Career / TGFbro
+  sentence: Originally consisting of just Jay and Romell, the channel later featured appearances from their friends such as Luke Spittle, Phelan McCormack, Axel, Louis and Jay Dimmock, who would all eventually became official members.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Romell_Henry
+- src: fandom_418818
+  dst: fandom_423704
+  src_title: Coffeezilla
+  dst_title: Adin Live
+  section: Content
+  sentence: He also exposes YouTube/Twitch scammers like Adin Ross, Andrew Tate, Ben Phillips, Ice Poseidon, IShowSpeed, Jake and Logan Paul, Jake Tran, Jay Mazini, Kay, Sam Pepper, Sliker, SteveWillDoIt and Trainwreckstv.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Coffeezilla
+- src: fandom_446356
+  dst: fandom_418818
+  src_title: Ice Poseidon
+  dst_title: Coffeezilla
+  section: ''
+  sentence: In January 2022, Ice Poseidon would fall from grace after he was exposed by Coffeezilla for knowingly scamming people out of their cryptocurrency and theft of at least $5,000,000 worth of his investor's funds, as well as gloating about it and refusing to return the money sans a small amount.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Ice_Poseidon
+- src: fandom_457455
+  dst: fandom_185471
+  src_title: FlamencoTV
+  dst_title: Nux Taku
+  section: Content
+  sentence: He has made videos about controversies in the English-speaking VTuber community, such Calliope Mori receving a superchat that critisized her for alleged racism and the Nux Taku/VShojo hacking incident.
+  label: feud
+  source: https://youtube.fandom.com/wiki/FlamencoTV
+- src: fandom_206385
+  dst: fandom_131817
+  src_title: Anti-Defamation League
+  dst_title: PewDiePie
+  section: ''
+  sentence: In October 2019, the ADL was accused of blackmailing PewDiePie, leading to the fans warning Felix that ADL was blackmailing him, much to the dismay of PewDiePie.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Anti-Defamation_League
+- src: fandom_169531
+  dst: fandom_100445
+  src_title: Diesel patches
+  dst_title: H3h3Productions
+  section: Content
+  sentence: Diesel patches have criticized many YouTubers ranging from h3h3Productions for overusing his YouTube power to Morgz, showing his dislike for the channel's exaggerated fake videos, sexualization of Morgz' underage female cast members, and ridiculous thumbnails.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Diesel_patches
+- src: fandom_139840
+  dst: fandom_189938
+  src_title: Kavos
+  dst_title: Slazo
+  section: Trivia
+  sentence: Despite not really having beef, Kavos made another video on Alex in July 2019 regarding the situation between Slazo and his ex-girlfriend Chey where he called out Alex' behaviour towards Slazo.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Kavos
+- src: fandom_379582
+  dst: fandom_379832
+  src_title: Just Stop
+  dst_title: Toonshi シ
+  section: Collaborations
+  sentence: He made a video defending DaftPina in all of the controversies he was involved in, and even invited one of his former detractors, Cartoonshi シ, to give his perspective on the whole situation.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Just_Stop
+- src: fandom_305876
+  dst: fandom_362036
+  src_title: Raysfire
+  dst_title: PangaeaPanga
+  section: 'Channel History / The Modern Era: 2019-Present'
+  sentence: He also played Ninji Speedrun levels as they came out and stole World Records from PangaeaPanga as a sort of friendly rivalry, as well as other, miscellaneous videos around the game that didn't filter into other categories.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Raysfire
+- src: fandom_457267
+  dst: fandom_384865
+  src_title: ZeroNeedsCoffee
+  dst_title: MooLer
+  section: History
+  sentence: After having a very large beef with the Anti-SJW Gaming YouTuber Synthetic Man where Zero revealed many inconsistencies in his videos, Zero was shouted out by MauLer on his Every Frame A Pause podcast.
+  label: mention
+  source: https://youtube.fandom.com/wiki/ZeroNeedsCoffee
+- src: fandom_125351
+  dst: fandom_385468
+  src_title: Hunter Avallone
+  dst_title: Queer Kid Stuff
+  section: History / Initial neoconservative and anti-SJW commentary (2015-2019)
+  sentence: He also has criticized corporate and progressive leftist news and opinion outlets such as CNN, The Young Turks, BuzzFeed, and Queer Kid Stuff for several reasons, including perceived hypocrisy.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Hunter_Avallone
+- src: fandom_18951
+  dst: fandom_15101
+  src_title: Deji
+  dst_title: KSI Music
+  section: Boxing career / Exhibition bouts / Deji vs. Alex Wassabi
+  sentence: However, 3 days after the fight, KSI uploaded a video titled "My Thoughts On Deji Losing" in which he criticizes Deji and his team for not working hard enough and underestimating Wassabi.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Deji
+- src: fandom_116692
+  dst: fandom_14582
+  src_title: Shoe0nHead
+  dst_title: ANewHopeee
+  section: History / Boxxysphere
+  sentence: In December 2010 the YouTuber LifeInATent uploaded a video where he accused Boxxy's new channel ANewHopeee of not actually being run by her.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Shoe0nHead
+- src: fandom_102764
+  dst: fandom_189938
+  src_title: Pyrocynical
+  dst_title: Slazo
+  section: Personal life
+  sentence: During the Slazo controversy, in the immediate aftermath of him explaining his side, Hyojin and ImAllexx received backlash in how they handled the situation.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Pyrocynical
+- src: fandom_152436
+  dst: fandom_152064
+  src_title: Ceeday
+  dst_title: Tfue
+  section: Rivalry / Ceeday vs Tfue
+  sentence: Turner "Tfue" Tenney, one of the most well known Fortnite streamers in the community, once called out William for a 1v1 and said he would "use a pickaxe only" Turner said.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Ceeday
+- src: fandom_497493
+  dst: fandom_540099
+  src_title: PACKGOD
+  dst_title: Bella The Wolf
+  section: ''
+  sentence: He has also written and produced diss tracks towards other infamous internet content creators, including "SLOW DOWN" (2022) at IShowSpeed, "WAR" (2023) at Topper Guild & Veshremy, "LEECH" (2023) at SSSniperWolf, and "ANIMAL CONTROL" (2024) at Bella The Wolf.
+  label: feud
+  source: https://youtube.fandom.com/wiki/PACKGOD
+- src: fandom_258193
+  dst: fandom_131817
+  src_title: Retnik Beats
+  dst_title: PewDiePie
+  section: Trivia
+  sentence: The "NUKE" beat was used for CarryMinati's diss track "Bye Pewdiepie".
+  label: mention
+  source: https://youtube.fandom.com/wiki/Retnik_Beats
+- src: fandom_435233
+  dst: fandom_286962
+  src_title: Whirow
+  dst_title: Nikocado Avocado
+  section: History
+  sentence: The first commentary videos uploaded featuring his voice were about Nikocado Avocado taking down kracc bacc's channel for publishing a game mocking him.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Whirow
+- src: fandom_392167
+  dst: fandom_286962
+  src_title: Kracc bacc
+  dst_title: Nikocado Avocado
+  section: History / Termination
+  sentence: On January 10, 2023, his YouTube channel got terminated due to copyright strikes by Nikocado Avocado.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Kracc_bacc
+- src: fandom_191961
+  dst: fandom_90969
+  src_title: JUST A ROBOT
+  dst_title: GradeAUnderA
+  section: Content / Debunking Reaction Videos series
+  sentence: He has debunked Tyrone Magnus' argument against GradeAUnderA, Jinx against jacksfilms, Rashad the Reactor against IHE, BlastphamousHD TV against PSI syndicate, and TMossBoss, which he has had a beef with for a few years now.
+  label: mention
+  source: https://youtube.fandom.com/wiki/JUST_A_ROBOT
+- src: fandom_197064
+  dst: fandom_277086
+  src_title: Knowing Better
+  dst_title: Adam Conover
+  section: Content / Political Views
+  sentence: Knowing Better criticized the negative view of Columbus from the show Adam Ruins Everything starring Adam Conover.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Knowing_Better
+- src: fandom_364423
+  dst: fandom_159605
+  src_title: ThatBoredGamer
+  dst_title: KonekoKitten
+  section: Content / There, I saved you a minute (TISYAM)
+  sentence: On October 31st 2023, ThatBoredGamer created the series called "There, I Saved You a Minute" (Often Abbreviated to "TISYAM"), with the first episode covering KonekoKitten's controversy of grooming.
+  label: feud
+  source: https://youtube.fandom.com/wiki/ThatBoredGamer
+- src: fandom_364423
+  dst: fandom_347563
+  src_title: ThatBoredGamer
+  dst_title: RealMatt
+  section: Content / "in a nutshell" videos
+  sentence: dGamer made satirical videos with the titles "[Insert] in a nutshell", where he satirically mocked YouTubers, games and Roblox features, he created 15+ videos in this series on multiple people such as Lisa Gaming ROBLOX, Parlo & RealMatt, as well as Roblox features such as their verification system.
+  label: feud
+  source: https://youtube.fandom.com/wiki/ThatBoredGamer
+- src: fandom_405385
+  dst: fandom_386251
+  src_title: Bearing
+  dst_title: MILO
+  section: Content
+  sentence: He would also host conversations with MGTOW, and was also comment on anti-SJWs such as Shoe0nHead and MILO, though he was critical of the former and her boyfriend at the time, Armoured Skeptic.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Bearing
+- src: fandom_405385
+  dst: fandom_116692
+  src_title: Bearing
+  dst_title: Shoe0nHead
+  section: Content
+  sentence: He would also host conversations with MGTOW, and was also comment on anti-SJWs such as Shoe0nHead and MILO, though he was critical of the former and her boyfriend at the time, Armoured Skeptic.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Bearing
+- src: fandom_405385
+  dst: fandom_385696
+  src_title: Bearing
+  dst_title: Lauren Southern
+  section: Content
+  sentence: Colleges were also frequent targets of his critiscm, and he critisized them for their feud with Lauren Southern.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Bearing
+- src: fandom_553823
+  dst: fandom_535078
+  src_title: Best Friends Today
+  dst_title: Caroline Konstnar
+  section: Content
+  sentence: They had a 3rd member Caroline Konstnar, but after her April 2024 fake pregnancy controversy, she stopped appearing in the videos.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Best_Friends_Today
+- src: fandom_259365
+  dst: fandom_217307
+  src_title: College Weekly
+  dst_title: JaackMaate
+  section: ''
+  sentence: JaackMaate responded to the channel's videos which revolves around the stereotypical personality and actions of the people showcased.
+  label: feud
+  source: https://youtube.fandom.com/wiki/College_Weekly
+- src: fandom_477201
+  dst: fandom_396741
+  src_title: Vorobey
+  dst_title: Fatmagic
+  section: History
+  sentence: He also debunks VenusianRapper's expose video of another big TF2 YouTuber called FatMagic claiming that he cheats.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Vorobey
+- src: fandom_366142
+  dst: fandom_500992
+  src_title: King of Skill
+  dst_title: Vernias
+  section: History / Party Crashers & More
+  sentence: Starting in early 2021, King of Skill would begin to upload more collaborative videos, notably "bullying" Vernias and TCNick3 in Ultimate with King K.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/King_of_Skill
+- src: fandom_385696
+  dst: fandom_188462
+  src_title: Lauren Southern
+  dst_title: Paul Joseph Watson
+  section: Content / Retirement and Return
+  sentence: She uploaded a video in 2022 that denied some of the allegations against her, and also accused Squatting Slav TV and Paul Joseph Watson of harassing her after she turned down a relationship with them.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Lauren_Southern
+- src: fandom_133632
+  dst: fandom_164349
+  src_title: Storybooth
+  dst_title: Jarvis Johnson
+  section: YouTube career
+  sentence: The most well known copycat was ACTUALLY HAPPENED, who's content got exposed multiple times by Jarvis Johnson.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Storybooth
+- src: fandom_328505
+  dst: fandom_90629
+  src_title: Nicholas DeOrio
+  dst_title: EminemMusic
+  section: Trivia
+  sentence: Nick made his own rap cover parody of "Killshot - Eminem" titled "Firing Squad" as its his cover diss track directed on Ethan Ralph and TheQuartering. It was originally uploaded in December 2018, deleted over time but reuploaded by Nich on March 17, 2020 for preservation purposes.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Nicholas_DeOrio
+- src: fandom_328505
+  dst: fandom_100445
+  src_title: Nicholas DeOrio
+  dst_title: H3h3Productions
+  section: YouTube History / Content
+  sentence: Nick's video essays have criticized public figures such as Chris Hansen, and "e-celebrities" such as Keemstar, Ethan Klein, and Deji.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Nicholas_DeOrio
+- src: fandom_541811
+  dst: fandom_230091
+  src_title: Autistic Swag
+  dst_title: Vivziepop
+  section: ''
+  sentence: She has since gained more notoriety for her series "Vivzieop is a Bad Person" where she talks about many of the controversies and dramas of Vivienne Medrano.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Autistic_Swag
+- src: fandom_146600
+  dst: fandom_128036
+  src_title: Flamingo
+  dst_title: Jameskii
+  section: Collaborations
+  sentence: He is also friends with RussoPlays, Jameskii and now exposed youtuber KonekoKitten.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Flamingo
+- src: fandom_457480
+  dst: fandom_286915
+  src_title: QTCinderella
+  dst_title: Ludwig
+  section: History / Events / ''The Roast of Ludwig''
+  sentence: The Roast of Ludwig is an event QT organized in which she joined streamers such as Jschlatt, Mizkif, and ConnorEatsPants together to jokingly roast Ludwig and make fun of him in a comedic way.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/QTCinderella
+- src: fandom_457480
+  dst: fandom_233923
+  src_title: QTCinderella
+  dst_title: ConnorEatsPants
+  section: History / Events / ''The Roast of Ludwig''
+  sentence: The Roast of Ludwig is an event QT organized in which she joined streamers such as Jschlatt, Mizkif, and ConnorEatsPants together to jokingly roast Ludwig and make fun of him in a comedic way.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/QTCinderella
+- src: fandom_125289
+  dst: fandom_131817
+  src_title: Sports
+  dst_title: PewDiePie
+  section: History
+  sentence: Sports was the 3rd most subscribed channel for almost 5 years, until in December 2018, During the PewDiePie VS T-Series subscriber battle, PewDiePie and T-Series surpassed Sports in subscribers, moving down from the 3rd most subscribed channel to the 5th.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Sports
+- src: fandom_131817
+  dst: fandom_15101
+  src_title: PewDiePie
+  dst_title: KSI Music
+  section: YouTube Rewinds / 2018 / '''Events Featured'''
+  sentence: KSI vs Logan Paul (boxing match)
+  label: mention
+  source: https://youtube.fandom.com/wiki/PewDiePie
+- src: fandom_302725
+  dst: fandom_176691
+  src_title: Theo Baker
+  dst_title: Joe Weller
+  section: Career
+  sentence: On August 1, 2017, Theo competed in a boxing match against Joe Weller at Underground Gym in East Sussex.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Theo_Baker
+- src: fandom_158954
+  dst: fandom_396237
+  src_title: Quackity
+  dst_title: GeorgeNotFound
+  section: Dream SMP
+  sentence: 'He made his own political party #SWAG2020 (so we are gamers) with his running mate GeorgeNotFound, together they competed against Wilbur Soot and TommyInnit''s political party #POG2020 (politicians of gaming).'
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Quackity
+- src: fandom_382089
+  dst: fandom_125135
+  src_title: GeminiTay
+  dst_title: SmallishBeans
+  section: Career / Hermitcraft
+  sentence: She was a part of SmallishBeans' Fight Club, which she contributed to by building a Trident fighting arena under her base and recruiting Cubfan135.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/GeminiTay
+- src: fandom_110047
+  dst: fandom_126962
+  src_title: Iskall85
+  dst_title: Rendog
+  section: Videos / Ended Series / HermitCraft / Season 4
+  sentence: Iskall joined the HermitCraft Server at the start of season 4, along with GoodtimeswithScar, Cubfan135, Rendog, VintageBeef, and Welksnight.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Iskall85
+- src: fandom_509450
+  dst: fandom_574922
+  src_title: MetPro SOWC
+  dst_title: UVersusPro
+  section: Friends/Associates
+  sentence: 'UVersusPro: Another skilled player known for being great at sniping other players and being one of Metal/Proto''s closest friends in GTA Online.'
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/MetPro_SOWC
+- src: fandom_167831
+  dst: fandom_111268
+  src_title: WillNE
+  dst_title: MrBeast
+  section: WillNE vs Morgz Mum
+  sentence: Will posted a video playing connect 4 against other YouTubers including MrBeast, Lazarbeam, Ali-A and most importantly, Morgz.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/WillNE
+- src: fandom_48186
+  dst: fandom_276099
+  src_title: HBomb94
+  dst_title: Ph1LzA
+  section: MC Championship / Season 1
+  sentence: His team made it to Dodgebolt, and won 3-2 against the Orange Ocelots (Technoblade, Wilbur Soot, Ph1LzA, and SeaPeeKay)
+  label: mention
+  source: https://youtube.fandom.com/wiki/HBomb94
+- src: fandom_22395
+  dst: fandom_69125
+  src_title: EthosLab
+  dst_title: InTheLittleWood
+  section: YouTube Career / Life Series / Season 4 (Limited Life)
+  sentence: Etho's final life was lost due to fall damage whilst fighting Dangthatsalongname and InTheLittleWood.
+  label: mention
+  source: https://youtube.fandom.com/wiki/EthosLab
+- src: fandom_28033
+  dst: fandom_20660
+  src_title: Brizzy Voices
+  dst_title: Markiplier
+  section: Trivia
+  sentence: She was featured in Markiplier’s video named "AntiSepticeye Vs Darkiplier" as her evil self "Grizzly Voices".
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Brizzy_Voices
+- src: fandom_375638
+  dst: fandom_20660
+  src_title: James Lee
+  dst_title: Markiplier
+  section: Trivia
+  sentence: Markiplier used one of James Lee's videos in "Youtube Just Gave Me a Strike..."
+  label: mention
+  source: https://youtube.fandom.com/wiki/James_Lee
+- src: fandom_390858
+  dst: fandom_271528
+  src_title: Derivakat
+  dst_title: Tubbo
+  section: Dream SMP Music
+  sentence: Ain't No Crying - a song about Tubbo during the L'Manberg conflict
+  label: mention
+  source: https://youtube.fandom.com/wiki/Derivakat
+- src: fandom_363725
+  dst: fandom_103880
+  src_title: Justa Minx
+  dst_title: IDubbbzTV
+  section: Boxing / JustaMinx vs. Yodeling Haley
+  sentence: On April 7, 2022, JustaMinx announced she will be will be boxing on IDubbbz's Creator Clash against American YouTuber Yodeling Haley on May 14, 2022 at Yuengling Center in Tampa, Florida.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Justa_Minx
+- src: fandom_28042
+  dst: fandom_24071
+  src_title: Bart Baker
+  dst_title: Jacksfilms
+  section: Music / 2014
+  sentence: Uptown Funk – Bruno Mars prevents Mark Ronson (jacksfilms) from dancing. Michael Jackson (Christoff Ryjin) then arrives to claim that Ronson (not Mars) is his son.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Bart_Baker
+- src: fandom_534055
+  dst: fandom_442989
+  src_title: The Official Steve Harvey
+  dst_title: Family Feud
+  section: History
+  sentence: Harvey began hosting Family Feud in September 2010.
+  label: mention
+  source: https://youtube.fandom.com/wiki/The_Official_Steve_Harvey
+- src: fandom_418739
+  dst: fandom_20773
+  src_title: ElAnticristo2007
+  dst_title: DrossRotzank
+  section: History
+  sentence: On February 26, 2008, the now famous Venezuelan YouTuber DrossRotzank accused the user on his blog of stealing content from his website "Dross's diary." ElAnticristo2007 denied knowing Dross and published 2 videos in defense of him, although some time later he deleted them.
+  label: feud
+  source: https://youtube.fandom.com/wiki/ElAnticristo2007
+- src: fandom_384703
+  dst: fandom_163306
+  src_title: Quinn Curio
+  dst_title: Turkey Tom
+  section: Content
+  sentence: Critics", a hour and a half documentary criticizing YouTubers critical of TheOdd1sOut and the rest of the animation community including Jaiden Animations, Lukeorsomething, Tabbes, Spechie and Chillypanda, such as Turkey Tom, The Right Opinion, DaftPina and several others for their flawed commentary.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Quinn_Curio
+- src: fandom_130904
+  dst: fandom_115332
+  src_title: Dibble
+  dst_title: Lance Stewart
+  section: History / Callouts
+  sentence: Marcus Dibble is best known for his Callout videos, calling out the likes of big YouTubers such as Lance Stewart, PrankInvasion, Kristen Hanby, RiceGum, and of course, Jake and Logan Paul, exposing and slandering them from their wrongdoings such as stealing content, faking videos, having huge egos a
+  label: feud
+  source: https://youtube.fandom.com/wiki/Dibble
+- src: fandom_491575
+  dst: fandom_390420
+  src_title: PUSHA T
+  dst_title: Drake
+  section: Career
+  sentence: After the release of Thornton's song "Exodus 23:1" in 2012, Drake seemingly responded to him on the intro to his 2013 album Nothing Was the Same, calling him a "bench player acting like a starter".
+  label: feud
+  source: https://youtube.fandom.com/wiki/PUSHA_T
+- src: fandom_38214
+  dst: fandom_15101
+  src_title: FOUSEY
+  dst_title: KSI Music
+  section: Boxing career / Professional career / Fousey vs. Deji
+  sentence: Fousey lashed out at Deji in a series of scathing Twitter posts, where he called Deji the “biggest bitch on YouTube” and even referenced his ongoing family feud with KSI.
+  label: mention
+  source: https://youtube.fandom.com/wiki/FOUSEY
+- src: fandom_170343
+  dst: fandom_203551
+  src_title: Hbomberguy
+  dst_title: Internet Historian
+  section: Content / Plagiarism callout
+  sentence: The video initially presented itself as a calling out of several other YouTubers, including Filip Miucin, Cinemassacre, Internet Historian and Iilluminaughtii for engaging in plagiarism.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Hbomberguy
+- src: fandom_467057
+  dst: fandom_103880
+  src_title: Sam Hyde
+  dst_title: IDubbbzTV
+  section: ''
+  sentence: YouTube did not enforce Hyde's ban on their platform and in the early 2020s he saw a resurgence in popularity through feuds with YouTubers like HasanAbi and IDubbbzTV.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Sam_Hyde
+- src: fandom_186585
+  dst: fandom_451793
+  src_title: CallMeCarson
+  dst_title: Ryan The Leader
+  section: YouTube History and Content / Return / Carson as of today
+  sentence: When Carson spoke with Ryan The Leader on cancel culture, he says he was prepared to be called out online and was even considering retiring from YouTube.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/CallMeCarson
+- src: fandom_499379
+  dst: fandom_395804
+  src_title: Cooking With Jack Show
+  dst_title: AugustTheDuck
+  section: ''
+  sentence: '(born: ), better known online as Cooking With Jack Show, is an American reviewer and YouTuber mostly known for his cooking videos that are often criticized by channels such as AugustTheDuck and CinnamonToastKen.'
+  label: feud
+  source: https://youtube.fandom.com/wiki/Cooking_With_Jack_Show
+- src: fandom_398826
+  dst: fandom_187318
+  src_title: MattsWhatItIs
+  dst_title: Bowblax
+  section: ''
+  sentence: He has been criticized for his handling of the situation and his campaigning and attempts to start an ad boycott by many people in the YouTube community such as EmpLemon, TheRightOpinion, Keemstar, Nerd City, and Bowblax.
+  label: feud
+  source: https://youtube.fandom.com/wiki/MattsWhatItIs
+- src: fandom_379061
+  dst: fandom_19953
+  src_title: Lyssy Noel
+  dst_title: Penguinz0
+  section: Content
+  sentence: She also appears in the videos of her friend Arcade Craniacs, one of which was criticized by penguinz0.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Lyssy_Noel
+- src: fandom_199073
+  dst: fandom_307612
+  src_title: Channel Pup
+  dst_title: Council of Geeks
+  section: Collaboration
+  sentence: Prevalent guests have been his girlfriend Liz, Who Chaser, his "son" Tharries, Council of Geeks, Game Apologist and, the highly controversial for his hate speech, TomTopics all of whom he considers friends.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Channel_Pup
+- src: fandom_476026
+  dst: fandom_415884
+  src_title: James Forsey
+  dst_title: Orangepeanut
+  section: Content
+  sentence: He was accused of copying the content creators OrangePeanut and ADE, however, he said that "I didn't know this person existed and this is the crazy part I had to google this person" adding "Stop comparing me I'm literally not copying this person I didn't know they existed" and moved on.
+  label: mention
+  source: https://youtube.fandom.com/wiki/James_Forsey
+- src: fandom_391388
+  dst: fandom_392141
+  src_title: NLE CHOPPA
+  dst_title: YoungBoy Never Broke Again
+  section: Career
+  sentence: Although being on the rise, he was still criticized for having a similar style to rapper YoungBoy Never Broke Again.
+  label: mention
+  source: https://youtube.fandom.com/wiki/NLE_CHOPPA
+- src: fandom_232197
+  dst: fandom_390420
+  src_title: How to properly clean your metal computer
+  dst_title: Drake
+  section: Trivia
+  sentence: The ending of the channel has heavy influences from both Drake and Kanye West, referencing the feud the two rappers had with each other when it came to the releases of their albums "Certified Lover Boy" and "Donda" respectively. Jokes included DJ Akademiks sleeping on live stream, baby dwake and a p
+  label: mention
+  source: https://youtube.fandom.com/wiki/How_to_properly_clean_your_metal_computer
+- src: fandom_134590
+  dst: fandom_467057
+  src_title: Theneedledrop
+  dst_title: Sam Hyde
+  section: Trivia
+  sentence: In 2021, YouTuber and comedian Sam Hyde, in collaboration with Florida rapper Christ Dillinger, came together to create a diss track on Fantano, titled "F*CK ANTHONY", in response to Fantano dropping Hyde for allegedly being a member of the alt-right and for Fantano getting into a minor beef with Di
+  label: feud
+  source: https://youtube.fandom.com/wiki/Theneedledrop
+- src: fandom_260835
+  dst: fandom_126308
+  src_title: Channelthegijoeshow
+  dst_title: Memeulous
+  section: About
+  sentence: Gulsher has gained fame for being mocked for his narration by YouTubers like Triggered Insaan, The RawKnee Show, Memeulous, and many others.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Channelthegijoeshow
+- src: fandom_376502
+  dst: fandom_218360
+  src_title: MamaMax
+  dst_title: Nexpo
+  section: History and Content / Exposing child predators and video takedowns
+  sentence: After some of Max’s associates like SomeOrdinaryGamers and Nexpo, among others, promptly made videos calling out YouTube for it, the video was eventually re-uploaded.
+  label: mention
+  source: https://youtube.fandom.com/wiki/MamaMax
+- src: fandom_321130
+  dst: fandom_24071
+  src_title: Jason Derulo
+  dst_title: Jacksfilms
+  section: Career
+  sentence: Youtuber Jacksfilms, exposed this tactic along with showcasing that Derulo, doesn't even react to the videos he features on his Youtube Shorts, but instead, he reuses small clips of himself inserted over other users' original content.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Jason_Derulo
+- src: fandom_23737
+  dst: fandom_37168
+  src_title: Cobanermani456
+  dst_title: SullyPwnz
+  section: History
+  sentence: He stopped uploading gaming videos since July 2018 due to personal issues with his mental health, but he still appeared outside of his channel to play video games with SullyPwnz until 2019, in which he would later have a falling out with.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Cobanermani456
+- src: fandom_382635
+  dst: fandom_159991
+  src_title: Half Baked Podcast
+  dst_title: Cocomelon - Nursery Rhymes
+  section: Content
+  sentence: PewDiePie's diss track on Cocomelon
+  label: mention
+  source: https://youtube.fandom.com/wiki/Half_Baked_Podcast
+- src: fandom_88770
+  dst: fandom_358509
+  src_title: Taylor Swift
+  dst_title: Katy Perry
+  section: Trivia
+  sentence: Fellow singer-songwriter Katy Perry was in a feud with Taylor. They ended the feud after Katy wrote an apology letter to Taylor.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Taylor_Swift
+- src: fandom_105154
+  dst: fandom_131817
+  src_title: SSSniperWolf
+  dst_title: PewDiePie
+  section: Personal life
+  sentence: She has an active rivalry with AzzyLand and a rather friendly one with PewDiePie.
+  label: mention
+  source: https://youtube.fandom.com/wiki/SSSniperWolf
+- src: fandom_105154
+  dst: fandom_120176
+  src_title: SSSniperWolf
+  dst_title: AzzyLand
+  section: Personal life
+  sentence: She has an active rivalry with AzzyLand and a rather friendly one with PewDiePie.
+  label: feud
+  source: https://youtube.fandom.com/wiki/SSSniperWolf
+- src: fandom_446156
+  dst: fandom_376502
+  src_title: Liam Donovan
+  dst_title: MamaMax
+  section: Content
+  sentence: His main drama channel videos were much longer and edited more professionally where he calls out a specific youtuber like Mamamax or Jalyn or Imallexx or Bowblax but also defended youtubers who had been falsely or unjustly accused like Supermega / DonDRRR and Georgenotfound.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Liam_Donovan
+- src: fandom_105670
+  dst: fandom_65732
+  src_title: Mother's Basement
+  dst_title: ProJared
+  section: History / Support for Victims of Abuse
+  sentence: In 2019, Geoff called out ProJared on Twitter/X  stating "This is how abusers operate and cover their tracks.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Mother%27s_Basement
+- src: fandom_15101
+  dst: fandom_129281
+  src_title: KSI Music
+  dst_title: Jake Paul
+  section: Boxing career / Amateur career / KSI vs. Logan Paul
+  sentence: After KSI emerged as the winner and was awarded the YouTube Boxing Championship belt, an unofficial and unrecognised belt created for this event, he called out the Paul brothers, Jake and Logan.
+  label: feud
+  source: https://youtube.fandom.com/wiki/KSI_Music
+- src: fandom_546025
+  dst: fandom_473642
+  src_title: Ninye
+  dst_title: ChainsFR
+  section: Trivia
+  sentence: He had a subscriber rivalry with ChainsFR that went as far back as September 22, 2022 where he called ChainsFR out in the video "Exposing Chainsfr". On September 8, 2026, Ninye passed ChainsFR in terms of subscribers, ending this rivalry.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Ninye
+- src: fandom_426569
+  dst: fandom_446356
+  src_title: Kara Corvus
+  dst_title: Ice Poseidon
+  section: History
+  sentence: Two weeks into streaming, she was banned after a hate raid from Ice Poseidon.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Kara_Corvus
+- src: fandom_523090
+  dst: fandom_534841
+  src_title: The Notorious B.I.G.
+  dst_title: Diddy
+  section: Career
+  sentence: In 1995, he released "Who Shot Ya" with fellow rapper and Bad Boy Records affiliate Diddy, as a diss track to rapper 2Pac.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/The_Notorious_B.I.G.
+- src: fandom_446608
+  dst: fandom_5273
+  src_title: PioneersProductions
+  dst_title: Makemebad35
+  section: Trivia
+  sentence: Randy's comedy skits were directly inspired by YouTuber Makemebad35, to the point he was accused of being a ripoff. However, Randy and Damien struck up a friendship and collaborated on several videos, leading to Randy seeing a rise in his sub count.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/PioneersProductions
+- src: fandom_398942
+  dst: fandom_87579
+  src_title: Crows Of Judgement
+  dst_title: Lui Calibre
+  section: Content
+  sentence: When Lui Calibre was accused of sexual abuse, Crows' video on the situation was shared by Lui himself.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Crows_Of_Judgement
+- src: fandom_151204
+  dst: fandom_131817
+  src_title: Boyinaband
+  dst_title: PewDiePie
+  section: Biography
+  sentence: He collaborated with PewDiePie and RoomieOfficial on the T-Series diss track 'congratulations'.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Boyinaband
+- src: fandom_367735
+  dst: fandom_15101
+  src_title: Void
+  dst_title: KSI Music
+  section: ''
+  sentence: Their Jake Paul diss track gained views when YouTuber KSI reacted to it.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Void
+- src: fandom_379181
+  dst: fandom_399462
+  src_title: Glink
+  dst_title: PSA Sitch
+  section: Content / Second channel
+  sentence: He has also streamed conversations with his friends such as PSA Sitch, and most of his interviews are with Onlyfans models discussing how their lives were affected by the platform, such as harassment/doxxing.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Glink
+- src: fandom_187318
+  dst: fandom_172491
+  src_title: Bowblax
+  dst_title: Pokimane
+  section: History
+  sentence: Bowblax first came to fame after a run in with the Twitch streamer Pokimane, after she issued a false copyright strike on a compilation video of her and the YouTuber Keemstar fighting on Twitter.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Bowblax
+- src: fandom_485701
+  dst: fandom_497493
+  src_title: I Am KevinBB
+  dst_title: PACKGOD
+  section: Trivia
+  sentence: On his current channel, he’s a major supporter of Bella the Wolf, and made a song that is the religiously devoted to her, which also mocked the Abrahamic God and the YouTuber PACKGOD in that same video. That video has now been terminated and all his burner accounts has aswell.
+  label: feud
+  source: https://youtube.fandom.com/wiki/I_Am_KevinBB
+- src: fandom_395083
+  dst: fandom_43248
+  src_title: Smart Alec
+  dst_title: TheMysteriousMrEnter
+  section: History / Turkey Tom Content Nuke
+  sentence: His most viewed video is the Turkey Tom Content Nuke, it criticizes Tom for his handling of his now deleted video about a cartoon reviewer named Mr Enter.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Smart_Alec
+- src: fandom_163306
+  dst: fandom_114069
+  src_title: Turkey Tom
+  dst_title: DramaAlert
+  section: History
+  sentence: He made videos complaining about a variety of topics and relatively early on in his career would receive attention from those he criticized such as Keemstar and the Storytime Animation Community.
+  label: feud
+  source: https://youtube.fandom.com/wiki/Turkey_Tom
+- src: fandom_541390
+  dst: fandom_327695
+  src_title: Liquid Richard
+  dst_title: Wings of Redemption
+  section: History
+  sentence: Wings of Redemption once described Liquid Richard's music as "14 years of content" "taken out of context for the most part." Wings has also once described Liquid Richard as a "good troll channel." Wings has also claimed that Liquid Richard "steals" content, despite the use of his material being orig
+  label: feud
+  source: https://youtube.fandom.com/wiki/Liquid_Richard
+- src: fandom_468366
+  dst: fandom_363725
+  src_title: Esfand
+  dst_title: Justa Minx
+  section: History
+  sentence: Since 2021, Esfand announced a series called "OTK Loot Goblins", and lives with streamers and OTK members JschlattLIVE, Justa Minx, and JayCGee.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Esfand
+- src: fandom_281248
+  dst: fandom_204464
+  src_title: Half-Asleep Chris
+  dst_title: J.J. McCullough
+  section: Trivia
+  sentence: He has done a "Guessing the Designs of the Australian A-Z coins" video with J.J. McCullough with part 1 being uploaded on his channel and part 2 on J.J.'s channel.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Half-Asleep_Chris
+- src: fandom_172618
+  dst: fandom_152064
+  src_title: Vivid
+  dst_title: Tfue
+  section: ''
+  sentence: Noah has also joined a tournament called 'Peen Scrims', which is a tournament created by Tfue for his competitive fans that paid for a monthly subscription on Tfue's twitch.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Vivid
+- src: fandom_369338
+  dst: fandom_384554
+  src_title: Engween
+  dst_title: Burdie
+  section: Trivia
+  sentence: He and Burdie are twin brothers.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Engween
+- src: fandom_381911
+  dst: fandom_123923
+  src_title: Tommy C's SFTP
+  dst_title: Colossal Is Crazy
+  section: Content
+  sentence: Tommy C invited people like LeafyIsHere, ColossalIsCrazy, Zoie Burgher and H3H3productions onto his show, which at the time was called Baited!
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Tommy_C%27s_SFTP
+- src: fandom_528116
+  dst: fandom_519265
+  src_title: Shmorky Kay
+  dst_title: MagicMush
+  section: History
+  sentence: Six years later on June 8, 2023, shortly after MagicMush made a video about Shmorky, Amanda made a comment on her account kommissarmandar7660.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Shmorky_Kay
+- src: fandom_125421
+  dst: fandom_37028
+  src_title: Unspeakable
+  dst_title: Preston
+  section: Trivia
+  sentence: He is one of the four Youtubers to be participating in the GamePink Minecraft charity event along with PrestonPlayz, Logdotzip and MooseCraft in October 29, 2018.
+  label: mention
+  source: https://youtube.fandom.com/wiki/Unspeakable
+- src: fandom_393071
+  dst: fandom_521182
+  src_title: Weezer
+  dst_title: Ric Ocasek
+  section: Trivia
+  sentence: Ric Ocasek, best known as the frontman of The Cars, produced Weezer's Blue Album, and Green Album as well as their 2014 album Everything Will Be Alright in the End.
+  label: hung_out
+  source: https://youtube.fandom.com/wiki/Weezer

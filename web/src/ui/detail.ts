@@ -5,10 +5,13 @@ export interface DetailView {
   cluster: { name: string; colour: string };
   detail: Detail | null | "loading" | "error";
   neighbours: { id: string; title: string }[] | null;
+  connections: { id: string; title: string }[] | null;
   onSelect(id: string): void;
   onRetry(): void;
   onClose(): void;
 }
+
+const CONNECTIONS_SHOWN = 12;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
   const e = document.createElement(tag);
@@ -121,6 +124,33 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
     if (source) links.append(link(source, deleted ? "Archived wiki page" : "Read on the YouTube Wiki"));
     if (youtube) links.append(link(youtube, "YouTube channel"));
     root.append(links);
+  }
+
+  if (v.connections && v.connections.length) {
+    const conns = v.connections;
+    root.append(el("h3", undefined, "Hung out with"));
+    const ul = el("ul", "neighbours");
+    const fill = (all: boolean) => {
+      ul.replaceChildren();
+      for (const n of all ? conns : conns.slice(0, CONNECTIONS_SHOWN)) {
+        const li = el("li");
+        const b = el("button", undefined, n.title);
+        b.type = "button";
+        b.addEventListener("click", () => v.onSelect(n.id));
+        li.append(b);
+        ul.append(li);
+      }
+      if (!all && conns.length > CONNECTIONS_SHOWN) {
+        const li = el("li");
+        const more = el("button", "show-all", `Show all (${conns.length})`);
+        more.type = "button";
+        more.addEventListener("click", () => fill(true));
+        li.append(more);
+        ul.append(li);
+      }
+    };
+    fill(false);
+    root.append(ul);
   }
 
   root.append(el("h3", undefined, "Similar creators"));

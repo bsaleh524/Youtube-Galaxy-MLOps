@@ -22,6 +22,7 @@ export interface App {
   map: GalaxyMap;
   loader: Loader;
   neighbours: Record<string, string[]> | null;
+  connections: Record<string, string[]> | null;
   selected: number | null;
   cluster: number | null;
   settings: Settings;
@@ -64,6 +65,14 @@ function neighbourIdx(app: App, i: number): number[] {
     .filter((j): j is number => j !== undefined && isVisible(app, j));
 }
 
+/** Visible connection positions of creator i (known ids only), or [] until connections.json has loaded. */
+function connectionIdx(app: App, i: number): number[] {
+  const ids = app.connections?.[app.g.ids[i]] ?? [];
+  return ids
+    .map((id) => app.g.index.get(id))
+    .filter((j): j is number => j !== undefined && isVisible(app, j));
+}
+
 function showDetail(app: App, i: number | null) {
   const panel = $("detail");
   if (i === null) {
@@ -76,12 +85,16 @@ function showDetail(app: App, i: number | null) {
   const neighbours = app.neighbours
     ? neighbourIdx(app, i).map((j) => ({ id: g.ids[j], title: g.titles[j] }))
     : null;
+  const connections = app.connections
+    ? connectionIdx(app, i).map((j) => ({ id: g.ids[j], title: g.titles[j] }))
+    : null;
   const draw = (detail: Parameters<typeof renderDetail>[1]["detail"]) =>
     renderDetail(panel, {
       title: g.titles[i],
       cluster: { name: info.name, colour: info.colour },
       detail,
       neighbours,
+      connections,
       onSelect: (nid) => {
         const j = g.index.get(nid);
         if (j !== undefined) selectCreator(app, j);
@@ -166,6 +179,19 @@ function applyHash(app: App) {
     const c = app.g.clusters.findIndex((k) => k.key === h.cluster);
     if (c >= 0) selectCluster(app, c);
   }
+}
+
+function loadConnectionsLater(app: App) {
+  const go = () =>
+    app.loader.connections().then(
+      (c) => {
+        app.connections = c;
+        if (app.selected !== null) showDetail(app, app.selected);
+      },
+      (e) => console.warn("connections couldn't load", e),
+    );
+  if ("requestIdleCallback" in window) window.requestIdleCallback(() => void go(), { timeout: 2000 });
+  else setTimeout(() => void go(), 500);
 }
 
 function loadNeighboursLater(app: App) {
@@ -255,7 +281,7 @@ async function start() {
   status.textContent = "";
   renderFooter($("footer"), manifest);
   const settings = loadSettings();
-  const app = { g, manifest, neighbours: null, selected: null, cluster: null, settings, legend: null, toggles: null } as unknown as App;
+  const app = { g, manifest, neighbours: null, connections: null, selected: null, cluster: null, settings, legend: null, toggles: null } as unknown as App;
   app.loader = createLoader(fetch, BASE, manifest.version);
   app.map = createMap($<HTMLDivElement>("map"), g, {
     onHover: (i, x, y) => showTooltip(g, i, x, y),
@@ -323,6 +349,7 @@ async function start() {
   window.addEventListener("hashchange", () => applyHash(app));
   applyHash(app);
   loadNeighboursLater(app);
+  loadConnectionsLater(app);
   (window as unknown as { galaxyApp: App }).galaxyApp = app; // handy for debugging in the console
 }
 

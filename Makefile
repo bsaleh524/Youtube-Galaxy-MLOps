@@ -1,10 +1,10 @@
 # YouTube Galaxy — local commands. See README.md.
 # Flow: pipeline (embed -> cluster -> build -> eval -> gate) -> publish (refuses without a passing gate).
-# Weekly: `make refresh` = fetch-dump import-dump pipeline record-changes (the Sunday DAG adds the publish step).
+# Weekly: `make refresh` = fetch-dump import-dump connections pipeline record-changes (the Sunday DAG adds the publish step).
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate approve-layout champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump record-changes publish-changes needs-publish refresh test-dag
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump connections record-changes publish-changes needs-publish refresh test-dag
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -19,6 +19,9 @@ fetch-dump:  ## check for a new Wikitubia dump; download it if new (data/dumps/)
 
 import-dump: ## turn the newest dump into a new raw snapshot (keeps deleted creators, marked)
 	$(PY) pipeline.import_dump
+
+connections: ## label creator-page mentions with the local AI, check quality, write data/connections/current.json
+	$(PY) pipeline.connections
 
 record-changes: ## add this week's Data changes entry (newest unrecorded import, or "no changes") to data/changes.json
 	$(PY) pipeline.changes $(if $(DATE),--date $(DATE))
@@ -66,8 +69,8 @@ champion:    ## mark an already-live, evaluated build as the MLflow champion (VE
 pipeline:    ## embed -> cluster -> build -> eval -> gate; skips if nothing changed (FORCE=1 to rebuild)
 	$(PY) pipeline.run $(if $(FORCE),--force)
 
-refresh:     ## the weekly refresh, locally: fetch-dump, import-dump, pipeline, record-changes (publish is separate)
-	$(MAKE) fetch-dump import-dump pipeline record-changes
+refresh:     ## the weekly refresh, locally: fetch-dump, import-dump, connections, pipeline, record-changes (publish is separate)
+	$(MAKE) fetch-dump import-dump connections pipeline record-changes
 
 test-dag:    ## test the Airflow DAG inside the Airflow venv
 	.venv-airflow/bin/python -m pytest tests/test_dag.py

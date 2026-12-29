@@ -16,6 +16,7 @@ function view(over: Partial<DetailView> = {}): DetailView {
     cluster: { name: "Railway Fans", colour: "#ff0000" },
     detail: DETAIL,
     neighbours: [{ id: "fandom_2", title: "Rail Gal" }],
+    connections: null,
     onSelect: vi.fn(),
     onRetry: vi.fn(),
     onClose: vi.fn(),
@@ -171,5 +172,33 @@ describe("detail panel links from wiki data", () => {
       detail: { ...DETAIL, youtube_url: "javascript:alert(1)", source_url: "javascript:alert(2)", thumbnail: null },
     });
     expect(links(el).some((l) => l.getAttribute("href")?.startsWith("javascript:"))).toBe(false);
+  });
+
+  describe("Hung out with", () => {
+    const conns = (n: number) => Array.from({ length: n }, (_, k) => ({ id: `c${k}`, title: `Friend ${k}` }));
+    const heads = (el: HTMLElement) => Array.from(el.querySelectorAll("h3")).map((h) => h.textContent);
+
+    it("shows Hung out with above Similar creators", () => {
+      const { el, v } = render({ connections: conns(2) });
+      expect(heads(el).filter((t) => t === "Hung out with" || t === "Similar creators")).toEqual(["Hung out with", "Similar creators"]);
+      const b = Array.from(el.querySelectorAll("button")).find((x) => x.textContent === "Friend 1")!;
+      b.click();
+      expect(v.onSelect).toHaveBeenCalledWith("c1");
+    });
+
+    it("hides section when there are none or still loading", () => {
+      expect(heads(render({ connections: [] }).el)).not.toContain("Hung out with");
+      expect(heads(render({ connections: null }).el)).not.toContain("Hung out with");
+    });
+
+    it("shows 12 then Show all (N)", () => {
+      const { el } = render({ connections: conns(15) });
+      const count = () => Array.from(el.querySelectorAll("button")).filter((b) => b.textContent?.startsWith("Friend")).length;
+      expect(count()).toBe(12);
+      const all = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Show all (15)")!;
+      all.click();
+      expect(count()).toBe(15);
+      expect(Array.from(el.querySelectorAll("button")).some((b) => b.textContent === "Show all (15)")).toBe(false);
+    });
   });
 });

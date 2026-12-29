@@ -38,6 +38,7 @@ def current_inputs(data_dir: Path) -> dict:
         "snapshot_sha256": manifest["sha256"],
         "cluster_names_sha256": file_sha256(data_dir / "cluster_names.json"),
         "fit_run_id": fit_run,
+        "connections_sha256": file_sha256(data_dir / "connections" / "current.json"),
     }
 
 

@@ -20,6 +20,18 @@ def record_build(tmp_path, name="20261118-000000-aaaaaaaa"):
     (b / "manifest.json").write_text(json.dumps({"inputs": current_inputs(tmp_path)}))
 
 
+def test_current_inputs_includes_connections(tmp_path):
+    setup(tmp_path)
+    assert current_inputs(tmp_path)["connections_sha256"] is None
+    f = tmp_path / "connections" / "current.json"
+    f.parent.mkdir()
+    f.write_text('{"edges": []}')
+    first = current_inputs(tmp_path)["connections_sha256"]
+    assert first
+    f.write_text('{"edges": [1]}')
+    assert current_inputs(tmp_path)["connections_sha256"] != first
+
+
 def steps(calls):
     return [(n, lambda argv, n=n: calls.append(n) or 0) for n in ("embed", "cluster", "build")]
 

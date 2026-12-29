@@ -74,3 +74,22 @@ def test_artifacts_land_under_data_dir(data_dir, tmp_path):
     files = {p.name for p in (data_dir / "mlflow" / "artifacts").rglob("*") if p.is_file()}
     assert {"report.json", "report.md", "manifest.json", "index_manifest.json"} <= files
     assert (data_dir / "mlflow" / "mlflow.db").exists()
+
+
+def test_log_connections_eval_separate_experiment(data_dir):
+    report = {
+        "model": "m", "prompt_version": "1", "dump": "d1",
+        "eval": {"accuracy": 0.93, "feud_leak": 1, "hung_out_precision": 0.86,
+                 "hung_out_recall": 0.79},
+        "counts": {"edges": 7, "creators_connected": 9},
+    }  # fmt: skip
+    rid = tracking.log_connections_eval(report, data_dir)
+    client = tracking._client(data_dir)
+    run = client.get_run(rid)
+    assert client.get_experiment(run.info.experiment_id).name == "connections"
+    assert run.data.metrics["accuracy"] == 0.93 and run.data.metrics["feud_leak"] == 1
+    assert run.data.metrics["hung_out_precision"] == 0.86
+    assert run.data.metrics["hung_out_recall"] == 0.79
+    assert run.data.metrics["edges"] == 7 and run.data.metrics["creators_connected"] == 9
+    assert run.data.params["dump"] == "d1"
+    assert client.get_experiment_by_name(tracking.EXPERIMENT) is None

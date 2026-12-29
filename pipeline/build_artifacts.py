@@ -11,6 +11,7 @@ embeddings sha256>):
                                alias_row, alias}; cluster = position in clusters.json; removed = rows of
                                wiki-deleted creators; alias_row/alias = channel names that differ from the title
     neighbors.json             {id: [10 ids]}
+    connections.json           {id: [ids]} "hung out with" links, strongest first (creators with >= 1 only)
     clusters.json              [{key, name, colour, size, leader_id, cx2, cy2, cx3, cy3, cz3}]
     details/cluster_<key>.json {id: {bio, source_url, youtube_url, thumbnail,
                                channels, wiki_status, deleted_seen?}}
@@ -130,6 +131,7 @@ def build(
     inputs: dict | None = None,
     chat_url: str | None = None,
     topic_words: list[str] | None = None,
+    connections: dict[str, list[str]] | None = None,
 ) -> Path:
     """Write <out_root>/<version>/ atomically and return it.
 
@@ -196,6 +198,13 @@ def build(
             "alias": [name for _, name in alias_pairs],
         })
         _dump(tmp / "neighbors.json", {rid: [ids[j] for j in model.neighbors[i]] for i, rid in enumerate(ids)})
+
+        known = {rid for rid in ids if records[rid]["wiki_status"] == "live"}  # no links to removed creators
+        _dump(tmp / "connections.json", {
+            cid: kept
+            for cid, others in (connections or {}).items()
+            if cid in known and (kept := [o for o in others if o in known])
+        })
 
         for c, key in enumerate(keys):
             _dump(tmp / "details" / f"cluster_{key}.json", {
@@ -309,12 +318,20 @@ def main(argv: list[str] | None = None) -> int:
     names_file = settings.data_dir / "cluster_names.json"
     owner = json.loads(names_file.read_text(encoding="utf-8")) if names_file.exists() else {}
 
+    conn_file = settings.data_dir / "connections" / "current.json"
+    connections = None
+    if conn_file.exists():
+        from pipeline.connections import neighbours
+
+        edges = json.loads(conn_file.read_text(encoding="utf-8"))["edges"]
+        connections = neighbours(edges, {rid: r["title"] for rid, r in records.items()})
+
     version = make_version(rows["embeddings_sha256"])
     from pipeline.run import current_inputs
     from pipeline.textprep import protected_words
 
     path = build(records, X, model, owner, out, version, inputs=current_inputs(settings.data_dir),
-                 chat_url=settings.worker_url, topic_words=sorted(protected_words(all_records)))
+                 chat_url=settings.worker_url, topic_words=sorted(protected_words(all_records)), connections=connections)
     rep = size_report(path)
     print_sizes(rep)
     if rep["worker"][0] > WORKER_MAX_BYTES:

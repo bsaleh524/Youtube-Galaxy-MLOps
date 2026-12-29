@@ -1,0 +1,77 @@
+# Rules for candidate "hung out with" mentions (pipeline/connections_candidates.py).
+drama_words:
+  - controvers
+  - feud
+  - lawsuit
+  - allegation
+  - scandal
+  - drama
+  - beef
+  - accus
+  - criticis
+  - backlash
+  - incident
+  - diss
+  - exposé
+  - expose
+  - response
+not_content_words:
+  - favorite
+  - favourite
+  - my favorite pages
+  - references
+  - gallery
+  - notes
+  - licensing
+  - see also
+  - related
+# Hubs: platform, game, company, league and event pages that many creators link (a shared game
+# is not a hangout). People and creator groups (Sidemen, Hololive...) are NOT hubs: the model
+# judges those sentence by sentence. Picked from the 150 most-linked pages, 2026-12-28.
+# Lever 1: add an id here to drop a page as both source and target. Editing this file (or the
+# test set) makes the next `make connections` re-run; labels come from the cache, so it is quick.
+hubs:
+  - fandom_236305  # Twitch
+  - fandom_212317  # Minecraft
+  - fandom_375871  # TikTok
+  - fandom_209335  # Roblox
+  - fandom_358141  # X (@X.com)
+  - fandom_299857  # Instagram
+  - fandom_152055  # Fortnite
+  - fandom_369318  # Nintendo 公式チャンネル
+  - fandom_210742  # Discord
+  - fandom_240399  # Reddit
+  - fandom_240472  # NBA
+  - fandom_370671  # Facebook
+  - fandom_427776  # Disney
+  - fandom_371362  # Netflix
+  - fandom_190808  # Eurovision Song Contest
+  - fandom_578456  # SoundCloud
+  - fandom_375453  # Nickelodeon
+  - fandom_44409   # Hypixel Server for Minecraft
+  - fandom_370415  # Google
+  - fandom_421322  # LEGO
+  - fandom_365059  # Spotify
+  - fandom_258233  # MLB
+  - fandom_233231  # FIFA
+  - fandom_376296  # BBC
+  - fandom_368800  # Thomas & Friends
+  - fandom_266680  # NHL
+  - fandom_443524  # NFL
+  - fandom_536016  # FridayNightFunkin
+  - fandom_120157  # YouTube Rewind
+  - fandom_388839  # McDonald's
+  - fandom_370516  # Amazon
+  - fandom_370596  # Microsoft
+  - fandom_370168  # XBOX
+  - fandom_4776    # Machinima
+# Chosen by the owner 2026-12-28 from the test set (accuracy 0.80, hung_out precision 0.857).
+model: mlx-community/Qwen2.5-14B-Instruct-4bit
+prompt_version: "3"
+# Pass mark: of the mentions the model calls hung_out, at least 85% must really be hung_out,
+# and at most one real feud may be called hung_out.
+min_hung_out_precision: 0.85
+max_feud_leak: 1
+# Lever 2: pairs of creator ids that must never be connected (a wrong "hung out" the model
+# keeps making), e.g. [[fandom_123, fandom_456]]. Order inside a pair does not matter.
+blocked_pairs: []
