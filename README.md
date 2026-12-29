@@ -185,6 +185,7 @@ make publish          # Worker first (when WORKER_URL is set), then home page + 
 make rollback VERSION=<version>  # point the live map at an older data version
 make chat-dev         # local chat Worker on :8787 with the newest build's index (see docs/DEPLOY.md)
 make publish-chat     # redeploy only the chat Worker, then check its /health
+make publish-bingo    # upload only the 2027 drama bingo page (spookypharaoh.com/bingo/; squares in web/bingo/squares.txt)
 ```
 
 The first run can reuse the 20,807-creator dataset already scraped in the sibling repo (`Controversy-Early-Warning-System/data/fandom/`). No re-crawl is needed to get started.

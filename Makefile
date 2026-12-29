@@ -4,7 +4,7 @@
 
 .PHONY: help setup mlflow airflow web-dev web-build worker-dev worker-deploy test clean \
 	seed embed cluster recluster compare-k sanity naming-brief import-names build eval gate approve-layout champion pipeline \
-	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump connections record-changes publish-changes needs-publish refresh test-dag
+	web-data stage preview publish-dry publish rollback publish-chat chat-dev fetch-dump import-dump connections record-changes publish-changes publish-bingo needs-publish refresh test-dag
 
 PY := uv run python -m
 .DEFAULT_GOAL := help
@@ -99,6 +99,9 @@ publish:     ## Worker first (if WORKER_URL is set), then home + galaxy to Hosti
 publish-changes: ## upload only galaxy/changes.json (no gate needed)
 	$(PY) pipeline.publish changes
 
+publish-bingo: ## upload only the drama bingo page (web/dist-bingo -> public_html/bingo/; needs make web-build; no gate)
+	$(PY) pipeline.publish bingo
+
 needs-publish: ## print publish (newest gate-passed build is newer than live) or publish-changes; reads the live manifest only
 	@$(PY) pipeline.publish needs-publish
 
@@ -127,8 +130,9 @@ airflow:
 web-dev:
 	cd web && npm run dev
 
-web-build:   ## build the galaxy site into web/dist (SITE_BASE_PATH, default /galaxy/)
+web-build:   ## build the galaxy site into web/dist (SITE_BASE_PATH, default /galaxy/) and the bingo page into web/dist-bingo
 	cd web && SITE_BASE_PATH=$${SITE_BASE_PATH:-/galaxy/} npm run build
+	cd web && npm run build:bingo
 
 worker-dev:
 	cd worker && npm run dev

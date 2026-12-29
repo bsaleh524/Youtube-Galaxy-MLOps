@@ -723,3 +723,75 @@ def test_needs_publish_cli_fails_without_a_live_manifest(tmp_path, monkeypatch, 
     assert publish.main(["needs-publish", "--to-dir", str(tmp_path / "empty")]) == 1
     out = capsys.readouterr()
     assert out.out == "" and "live version" in out.err
+
+
+# ---------------------------------------------------------------- bingo (Plan 10)
+
+
+@pytest.fixture
+def bingo_dist(tmp_path):
+    d = tmp_path / "dist-bingo"
+    _write(d / "index.html", '<script src="/bingo/assets/b-1.js"></script>')
+    _write(d / "assets" / "b-1.js", "js")
+    return d
+
+
+def test_bingo_files_index_last(bingo_dist):
+    paths = [p for p, _ in publish.bingo_files(bingo_dist)]
+    assert paths == ["assets/b-1.js", "index.html"]
+
+
+def test_stage_all_includes_bingo(tmp_path, build_dir, dist_dir, bingo_dist, monkeypatch):
+    home = tmp_path / "home"
+    _write(home / "index.html", "home")
+    monkeypatch.setattr(publish, "DIST_DIR", dist_dir)
+    monkeypatch.setattr(publish, "HOME_DIR", home)
+    monkeypatch.setattr(publish, "BINGO_DIST", bingo_dist)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOSTINGER_REMOTE_DIR", "public_html/galaxy")
+    out = tmp_path / "stage"
+    assert publish.main(["all", "--to-dir", str(out)]) == 0
+    assert (out / "bingo" / "index.html").exists()
+    assert (out / "bingo" / "assets" / "b-1.js").exists()
+
+
+def test_bingo_target_writes_only_bingo(tmp_path, bingo_dist, monkeypatch):
+    monkeypatch.setattr(publish, "BINGO_DIST", bingo_dist)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))  # no builds, no gate: bingo needs neither
+    out = tmp_path / "stage"
+    assert publish.main(["bingo", "--to-dir", str(out)]) == 0
+    assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == [
+        "bingo/assets/b-1.js",
+        "bingo/index.html",
+    ]
+
+
+def test_bingo_target_errors_without_build(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(publish, "BINGO_DIST", tmp_path / "missing")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    assert publish.main(["bingo", "--to-dir", str(tmp_path / "stage")]) == 1
+    assert "make web-build" in capsys.readouterr().err
+
+
+def test_all_warns_and_skips_bingo_without_build(tmp_path, build_dir, dist_dir, monkeypatch, capsys):
+    home = tmp_path / "home"
+    _write(home / "index.html", "home")
+    monkeypatch.setattr(publish, "DIST_DIR", dist_dir)
+    monkeypatch.setattr(publish, "HOME_DIR", home)
+    monkeypatch.setattr(publish, "BINGO_DIST", tmp_path / "missing")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOSTINGER_REMOTE_DIR", "public_html/galaxy")
+    out = tmp_path / "stage"
+    assert publish.main(["all", "--to-dir", str(out)]) == 0
+    assert not (out / "bingo").exists()
+    err = capsys.readouterr().err
+    assert "warning" in err and "bingo" in err
+
+
+def test_bingo_dry_run_writes_nothing(tmp_path, bingo_dist, monkeypatch, capsys):
+    monkeypatch.setattr(publish, "BINGO_DIST", bingo_dist)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    out = tmp_path / "stage"
+    assert publish.main(["bingo", "--to-dir", str(out), "--dry-run"]) == 0
+    assert not out.exists() or not any(out.rglob("*"))
+    assert "bingo/index.html" in capsys.readouterr().out

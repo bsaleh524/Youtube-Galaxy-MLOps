@@ -25,6 +25,7 @@ Hostinger tree (relative to the home dir, public_html/):
     galaxy/assets/<hashed files>
     galaxy/data/<version>/...             one Plan 2 build, minus worker/
     galaxy/manifest.json                  the pointer: a copy of the build's manifest, uploaded LAST
+    bingo/index.html, bingo/assets/...    web/dist-bingo (the drama bingo page; target `bingo`, also in `all`)
 
 `--to-dir DIR` writes the same tree into a local folder (`make stage`, `make web-data`).
 """
@@ -46,6 +47,8 @@ from typing import Literal, Protocol
 
 DIST_DIR = Path("web/dist")
 HOME_DIR = Path("web/home")
+BINGO_DIST = Path("web/dist-bingo")
+BINGO_SUBDIR = "bingo"
 ARTIFACTS_SUBDIR = Path("artifacts/galaxy")
 ALWAYS_GALAXY = frozenset({"manifest.json", "index.html", ".htaccess", "changes.json"})
 CHANGES_FILE = "changes.json"  # under data/; published as galaxy/changes.json
@@ -104,6 +107,25 @@ def galaxy_files(build_dir: Path, dist_dir: Path | None, changes: Path | None = 
         out.append(("changes.json", staged_changes(changes)))
     out.append(("manifest.json", build_dir / "manifest.json"))
     return out
+
+
+def bingo_files(dist: Path) -> list[tuple[str, Path]]:
+    """Every file of the bingo build, relative paths, index.html last (it points at the hashed assets)."""
+    dist = Path(dist)
+    files = [(p.relative_to(dist).as_posix(), p) for p in _files_under(dist)]
+    return sorted(files, key=lambda f: (f[0] == "index.html", f[0]))
+
+
+def _bingo_actions(remote, home_base: str, required: bool, log) -> list | None:
+    """Upload actions for public_html/bingo/, [] to skip (with a warning), or None on an error."""
+    if not (BINGO_DIST / "index.html").is_file():
+        msg = f"{BINGO_DIST}/index.html not found; run `make web-build`"
+        if required:
+            log(f"ERROR: {msg}")
+            return None
+        log(f"warning: {msg}; skipping the bingo page")
+        return []
+    return plan_uploads(bingo_files(BINGO_DIST), remote, _join(home_base, BINGO_SUBDIR), {"index.html"})
 
 
 def home_files(home_dir: Path) -> list[tuple[str, Path]]:
@@ -599,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
     from pipeline.config import load_settings
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("target", choices=["galaxy", "home", "all", "rollback", "worker", "changes", "needs-publish"])
+    ap.add_argument("target", choices=["galaxy", "home", "bingo", "all", "rollback", "worker", "changes", "needs-publish"])
     ap.add_argument("version_arg", nargs="?", metavar="VERSION", help="for rollback: the version to switch to")
     ap.add_argument("--to-dir", type=Path, help="write to this local folder instead of Hostinger")
     ap.add_argument("--data-only", action="store_true", help="galaxy data + manifest only (no web/dist)")
@@ -619,6 +641,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.target == "needs-publish":
         return _needs_publish(a, settings, artifacts, log)
+
+    if a.target == "bingo":  # a static page: no build, no quality gate
+        ctx, home_base, _ = _open(a, settings)
+        with ctx as remote:
+            acts = _bingo_actions(remote, home_base, required=True, log=log)
+            if acts is None:
+                return 1
+            if a.dry_run:
+                print(format_actions(acts))
+                return 0
+            execute(acts, remote, log=log)
+        return 0
 
     changes_file = settings.data_dir / CHANGES_FILE
     if a.target == "changes":
@@ -669,11 +703,13 @@ def main(argv: list[str] | None = None) -> int:
         home_list = home_files(HOME_DIR) if a.target in ("home", "all") else []
         # Home files aren't versioned, so a same-size edit must still be uploaded: always send them all.
         home_acts = plan_uploads(home_list, remote, home_base, {rel for rel, _ in home_list})
+        # The bingo page goes up before the home page, which links to /bingo/.
+        bingo_acts = _bingo_actions(remote, home_base, required=False, log=log) if a.target == "all" else []
         prune = lambda: prune_plan(remote, galaxy_base, version, also_keep=(previous,)) if with_galaxy else []
         where = a.to_dir or f"{settings.hostinger_sftp_host}:{home_base}"
         log(f"build {version} -> {where}")
         if a.dry_run:
-            print(format_actions(galaxy_acts + home_acts + prune()))
+            print(format_actions(galaxy_acts + bingo_acts + home_acts + prune()))
             return 0
         if with_galaxy:
             execute(galaxy_acts, remote, log=log)
@@ -681,6 +717,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1  # keep old versions and the old home page until the new map is confirmed live
             if gated and not a.no_gate:
                 _crown(settings, version, log)
+        execute(bingo_acts, remote, log=log)
         execute(home_acts, remote, log=log)
         execute(prune(), remote, log=log)
     return 0
