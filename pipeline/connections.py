@@ -262,7 +262,11 @@ def run(
     testset: Path = TESTSET,
     log: Callable[[str], None] = _log_stderr,
     config_path: Path = DEFAULT_CONFIG,
+    hours: float | None = None,
 ) -> dict:
+    """hours: stop labelling after this long (a batch). Progress stays in the label cache and no
+    list is written until every mention is labelled; the next run carries on where this stopped."""
+    deadline = None if hours is None else time.monotonic() + hours * 3600
     data_dir = Path(data_dir)
     conn = data_dir / "connections"
     records, manifest = load_current(data_dir / "raw")
@@ -321,10 +325,18 @@ def run(
     uncached = len({key(m) for m in mentions if cache.get(key(m)) is None})
     total = len({key(m) for m in mentions})
     labels = (
-        label_all(mentions, make(), cache, cfg.model, cfg.prompt_version, progress=_progress(log))
+        label_all(mentions, make(), cache, cfg.model, cfg.prompt_version,
+                  progress=_progress(log), deadline=deadline)
         if uncached
         else {key(m): cache.get(key(m)) for m in mentions}
     )
+    remaining = sum(1 for v in labels.values() if v is None)
+    if remaining:
+        log(
+            f"batch finished: {total - remaining:,} of {total:,} mentions labelled, {remaining:,} "
+            "left; run `make connections HOURS=<n>` again to continue (no list written yet)"
+        )
+        return {"partial": True, "total": total, "remaining": remaining}
     edges = build_edges(mentions, labels, key, cfg.blocked_pairs)
     _write_atomic(
         current,
@@ -359,7 +371,14 @@ def run(
 
 
 def main(argv=None) -> int:
+    import argparse
+
     from pipeline.config import load_settings
+
+    ap = argparse.ArgumentParser(prog="pipeline.connections")
+    ap.add_argument("--hours", type=float, default=None,
+                    help="stop labelling after this many hours; the next run resumes")
+    args = ap.parse_args(argv)
 
     data_dir = load_settings().data_dir
     lock_path = data_dir / "connections" / ".lock"
@@ -370,10 +389,10 @@ def main(argv=None) -> int:
         except BlockingIOError:
             _log_stderr("connections already running; skipping")
             return 0
-        return _main(data_dir)  # the lock is held until the file closes
+        return _main(data_dir, hours=args.hours)  # the lock is held until the file closes
 
 
-def _main(data_dir: Path) -> int:
+def _main(data_dir: Path, hours: float | None = None) -> int:
     from pipeline.dump_fetch import latest
     from pipeline.import_dump import _extract_latest
 
@@ -384,7 +403,7 @@ def _main(data_dir: Path) -> int:
         return 1
     name = Path(info.path).name.removesuffix(".xml.7z")
     xml = _extract_latest(dumps_dir, name, Path(info.path))
-    report = run(data_dir, xml, name, load_config())
+    report = run(data_dir, xml, name, load_config(), hours=hours)
     summary = {k: v for k, v in report.items() if k not in ("score", "full_lists", "top_creators")}
     print(json.dumps(summary, ensure_ascii=False))
     return 0

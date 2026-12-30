@@ -20,8 +20,8 @@ fetch-dump:  ## check for a new Wikitubia dump; download it if new (data/dumps/)
 import-dump: ## turn the newest dump into a new raw snapshot (keeps deleted creators, marked)
 	$(PY) pipeline.import_dump
 
-connections: ## label creator-page mentions with the local AI, check quality, write data/connections/current.json
-	$(PY) pipeline.connections
+connections: ## label creator-page mentions with the local AI, check quality, write data/connections/current.json (HOURS=n stops after n hours; rerun to resume)
+	$(PY) pipeline.connections $(if $(HOURS),--hours $(HOURS))
 
 record-changes: ## add this week's Data changes entry (newest unrecorded import, or "no changes") to data/changes.json
 	$(PY) pipeline.changes $(if $(DATE),--date $(DATE))

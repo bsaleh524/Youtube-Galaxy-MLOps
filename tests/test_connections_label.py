@@ -167,3 +167,14 @@ def test_prompt_v3_shape():
     )
     with_ctx = build_prompt(replace(m, context="Before. Alpha and Beta streamed."))[-1]["content"]
     assert "Section: Career\nContext: Before. Alpha and Beta streamed.\nSentence: " in with_ctx
+
+
+def test_label_all_stops_starting_new_chunks_after_the_deadline(tmp_path):
+    cache = LabelCache(tmp_path / "l.jsonl")
+    ms = [_m(f"s{i}.") for i in range(5)]
+    ticks = iter([0.0, 5.0, 11.0, 99.0])  # checked before each chunk; deadline 10
+    out = label_all(ms, lambda b: ["mention"] * len(b), cache, "m", "1", batch=2,
+                    deadline=10.0, clock=lambda: next(ticks))
+    labelled = [k for k, v in out.items() if v is not None]
+    assert len(labelled) == 4  # chunks at t=0 and t=5 ran; the one at t=11 did not
+    assert LabelCache(tmp_path / "l.jsonl").get(mention_key("m", "1", ms[4])) is None

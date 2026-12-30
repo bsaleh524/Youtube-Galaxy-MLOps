@@ -327,3 +327,29 @@ def test_mention_key_used_by_default(tmp_path):
     cfg = load_config()
     m = M("a", "b")
     assert C.default_key(cfg)(m) == mention_key(cfg.model, cfg.prompt_version, m)
+
+
+def test_time_limited_batch_writes_no_list_then_the_next_run_resumes(tmp_path, monkeypatch):
+    data_dir, pages, testset, table = setup(tmp_path)
+    monkeypatch.setattr(C, "iter_pages", lambda xml: iter(pages))
+    monkeypatch.setattr(C, "_log_mlflow", lambda report, data_dir, log: None)
+    first = Factory(table)
+    out = C.run(data_dir, tmp_path / "x.xml", "d1", loose_cfg(), first, testset,
+                log=lambda s: None, hours=0)
+    assert out["partial"] is True and out["remaining"] == out["total"] > 0
+    assert not (data_dir / "connections" / "current.json").exists()
+    second = Factory(table)
+    out = C.run(data_dir, tmp_path / "x.xml", "d1", loose_cfg(), second, testset,
+                log=lambda s: None)
+    assert out["passed"] is True
+    assert (data_dir / "connections" / "current.json").exists()
+
+
+def test_main_passes_hours(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        "pipeline.config.load_settings", lambda: type("S", (), {"data_dir": tmp_path})()
+    )
+    monkeypatch.setattr(C, "_main", lambda data_dir, hours=None: seen.setdefault("h", hours) and 0)
+    C.main(["--hours", "6"])
+    assert seen["h"] == 6.0

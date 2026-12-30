@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -181,11 +182,17 @@ def label_all(
     prompt_version: str,
     batch: int = 16,
     progress: Callable[[int, int], None] | None = None,
-) -> dict[str, str]:
+    deadline: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> dict[str, str | None]:
+    """Label every uncached mention. With a deadline, stop before starting a chunk once the
+    clock passes it; labels written so far stay in the cache, so the next call resumes."""
     keyed = {mention_key(model, prompt_version, m): m for m in mentions}
     todo = [(k, m) for k, m in keyed.items() if cache.get(k) is None]
     total = len(todo)
     for i in range(0, total, batch):
+        if deadline is not None and clock() >= deadline:
+            break
         chunk = todo[i : i + batch]
         for (k, _), label in zip(chunk, labeller([m for _, m in chunk]), strict=True):
             cache.put(k, label)
