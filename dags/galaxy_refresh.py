@@ -11,6 +11,12 @@ from airflow.sdk import DAG
 
 REPO = str(Path(__file__).resolve().parent.parent)
 
+# The first full connections run (~32 h) is being done by hand in nightly batches
+# (`caffeinate -i make connections HOURS=8`). Until it finishes, the Sunday run skips the step so it
+# can't take over the Mac or publish lists nobody has reviewed. Set to True afterwards: weekly runs
+# then only label new or changed mentions.
+WEEKLY_CONNECTIONS = False
+
 
 # `needs-publish` reads the live manifest and prints `publish` (the newest gate-passed build is newer
 # than what is live) or `publish-changes`. It fails when the server can't be read: no guessing.
@@ -40,9 +46,17 @@ with DAG(
     # Labels creator-page mentions with the local AI: a first full run takes ~32 h (and may start on
     # a Sunday), later runs only label new mentions. Labels are cached as it goes, so a retry resumes
     # where it stopped and is cheap. If it still fails, `pipeline` runs anyway (trigger_rule below).
-    connections = _make(
-        "connections", "connections",
-        execution_timeout=timedelta(hours=48), retries=1, retry_delay=timedelta(minutes=5),
+    connections_kwargs = {
+        "execution_timeout": timedelta(hours=48), "retries": 1, "retry_delay": timedelta(minutes=5)
+    }
+    connections = (
+        _make("connections", "connections", **connections_kwargs)
+        if WEEKLY_CONNECTIONS
+        else BashOperator(
+            task_id="connections",
+            bash_command='echo "connections paused (WEEKLY_CONNECTIONS = False in the DAG)"',
+            cwd=REPO, **connections_kwargs,
+        )
     )
     # A failing quality gate exits non-zero, which stops the run (no changes entry, no publish).
     # A rerun from the same inputs fails again (it never "skips" a failed build).
