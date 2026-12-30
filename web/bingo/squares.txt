@@ -1,61 +1,55 @@
 # 2027 Creator Drama Bingo squares: one per line. Lines starting with # are headings.
 # Generic event types only: no real names, nothing about health, family or private life.
-# Squares under "## Spicy" are used only when the "Spicy squares" box is ticked.
+# The punchy sections deliberately outnumber the classics, so most of every card is spicy.
 
-# Apologies and comebacks
+# Meltdowns and apologies (punchy)
+An apology video with the comments turned off
+A lawyer-written statement replaces the apology video
+A "deleted posts" compilation video goes viral
+
+# Exposed (punchy)
+A multi-part exposé series drops
+An exposé video from another creator gets millions of views
+A creator's former editors speak out
+A former manager posts a tell-all
+A creator's own friends make a response video about them
+A 40-screenshot receipts thread goes viral
+A viral prank is exposed as staged
+A creator is caught buying views or subscribers
+A creator reuploads someone else's video as their own
+
+# Business gone wrong (punchy)
+Sponsors drop a creator within 24 hours
+A major controversy costs a creator several sponsors
+A brand quietly removes a creator from its website
+A creator's crypto coin or NFT project collapses
+A creator's "premium" merch turns out to be relabelled cheap stock
+A creator's company is accused of not paying its staff
+
+# Fallout (punchy)
+A creator's legal dispute becomes public
+A creator sues a drama channel over a video
+A friend group or collab house publicly falls apart
+A creator loses a million subscribers in a month
+A creator is banned from a platform
+
+# Classics
 A creator posts a tearful apology video
 "I'm taking a break" announcement, followed by a return within a month
 An apology video that is mostly about the creator's own feelings
 A "my response" video runs longer than 30 minutes
-A creator deletes their old videos and starts fresh
-A comeback video with a very dramatic title
 An apology posted as a screenshot of the Notes app
-
-# Feuds and collabs
 Two creators feud publicly, then collab
 A response video or diss track drops
-A podcast clip goes viral for the wrong reasons
-A "we're actually friends" video after a public beef
 A group chat leak makes the rounds
 Someone is accused of rigging a giveaway
 An old post resurfaces and sparks backlash
-
-# Sponsors and business
 A sponsor gets called out
-A sponsored product turns out to be a flop
-A surprise channel rebrand with a new name
-A merch line sells out, then shipping delays cause drama
-A creator launches their own snack or drink brand
-A "big announcement" video turns out to be a sponsor
-A charity stream breaks a fundraising record
-
-# Platform and algorithm
-The algorithm changes and creators panic
-A monetization policy change hits a wave of channels
 A channel gets hacked and a fake crypto livestream appears
 A channel is terminated, then reinstated
-A big channel posts a "YouTube is dead" video
-A viral trend is overused within weeks
-A new platform feature gets copied by everyone
-
-# AI themes
 A creator is caught using undisclosed AI voice, thumbnails or scripts
-An AI-generated clip fools the internet
-An AI-generated video goes viral
-A creator launches an AI app or tool
-A creator makes an "AI replaced me" video
-
-# Fun and meta
 A drama channel makes a video about another drama channel
-A new explainer channel blows up covering creator drama
 A creator "retires" and returns
-A creator sells out a meetup or tour
-A creator moves cities and vlogs about it
-A creator reacts to their own cringe old videos
-A reality-show style creator event happens
-
-## Spicy
-A major controversy costs a creator several sponsors
-A creator's legal dispute becomes public
-A creator announces an extended hiatus
-An exposé video from another creator gets millions of views
+A big channel posts a "YouTube is dead" video
+A comeback video with a very dramatic title
+A sponsored product turns out to be a flop or a scam

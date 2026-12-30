@@ -95,10 +95,10 @@ describe("squares.txt", () => {
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith("#"));
 
-  it("has >= 24 regular squares, 4 spicy, no duplicates, none over 90 chars", () => {
+  it("has 42 squares in one pool (no spicy section), no duplicates, none over 90 chars", () => {
     const pool = parsePool(text);
-    expect(pool.regular.length).toBeGreaterThanOrEqual(24);
-    expect(pool.spicy).toHaveLength(4);
+    expect(pool.regular).toHaveLength(42);
+    expect(pool.spicy).toHaveLength(0);
     expect(new Set(lines).size).toBe(lines.length);
     for (const l of lines) expect(l.length).toBeLessThanOrEqual(90);
   });
