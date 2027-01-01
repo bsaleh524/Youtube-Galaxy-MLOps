@@ -552,8 +552,14 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
 - Size check (real data, scratch build, detail shards raw bytes): last existing build
   (20261228-053244) 23,764,086; with quotes at 3 per pair 30,841,441 (+7.08 MB, gzip 5.54 -> 6.84 MB);
   at 2 per pair 30,419,147 (+6.66 MB, gzip 5.54 -> 6.79 MB). Both are over the 5 MB budget in the
-  design; the per-pair cap is now 2 (`quotes_by_creator(cap=2)`) but the budget is still exceeded, so
-  the owner must decide (shorter cut, fewer quotes, or accept ~1.2 MB gzip more across 120 shards).
+  design. Final-review fixes (real sentences first, duplicate text removed, wiki markup stripped)
+  re-checked on a scratch build: detail shards 30,394,919 raw (+6.63 MB), gzip 6,778,274 (5.54 -> 6.78
+  MB); site total 36.60 MB raw / 8.41 MB gzip. The per-pair cap is 2 (`quotes_by_creator(cap=2)`). The
+  overrun of the 5 MB budget is accepted by the controller (shards load one cluster at a time, about
+  +55 KB raw per open), pending the owner's explicit OK. Quote checks on real data (10,339 edges):
+  13,508 quotes, 0 pairs with two identical quotes (46 before), 652 quotes under 40 characters
+  (691 before; most are pairs where neither page has a real sentence), none left with ''' marks or
+  HTML entities.
 - Web: "Hung out with" names are shaded by level (`li.s1/s2/s3`, no tier names). Tapping a name opens a
   why box under the list (quotes from the creator's own detail shard, `aria-expanded` on the name);
   "Go to <name> →" is what navigates now. Fine print sits under the list. The open box is kept per panel
