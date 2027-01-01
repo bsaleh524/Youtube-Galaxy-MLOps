@@ -239,7 +239,7 @@ describe("detail panel links from wiki data", () => {
     it("scrolls the box into view when it opens, not when it closes", () => {
       const calls: unknown[] = [];
       const orig = HTMLElement.prototype.scrollIntoView;
-      HTMLElement.prototype.scrollIntoView = function (arg?: unknown) {
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, arg?: unknown) {
         calls.push([this.className, arg]);
       } as typeof orig;
       try {
