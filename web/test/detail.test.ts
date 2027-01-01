@@ -266,6 +266,23 @@ describe("detail panel links from wiki data", () => {
       expect(b.el.querySelectorAll(".why button").length).toBe(1);
     });
 
+    it("keeps keyboard focus on the name after each toggle and after Show all", () => {
+      const { el } = render({ connections: conns(15), detail: withQuotes });
+      document.body.append(el);
+      nameBtn(el, "Friend 0").focus();
+      nameBtn(el, "Friend 0").click();
+      expect(document.activeElement).toBe(nameBtn(el, "Friend 0"));
+      expect(nameBtn(el, "Friend 0").getAttribute("aria-expanded")).toBe("true");
+      nameBtn(el, "Friend 0").click();
+      expect(document.activeElement).toBe(nameBtn(el, "Friend 0"));
+      const all = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Show all (15)") as HTMLButtonElement;
+      all.focus();
+      all.click();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(el.contains(document.activeElement)).toBe(true);
+      el.remove();
+    });
+
     it("keeps the box open through Show all and through a re-render of the same creator", () => {
       const root = document.createElement("div");
       const v = view({ id: "t1", connections: conns(15), detail: "loading" });

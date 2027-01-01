@@ -171,7 +171,9 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
       return box;
     };
 
-    const fill = () => {
+    /** Rebuilds the list and box; `focusId` (a creator id, or "more") gets keyboard focus back afterwards. */
+    const fill = (focusId?: string) => {
+      let focusEl: HTMLButtonElement | null = null;
       ul.replaceChildren();
       whyBox.replaceChildren();
       for (const n of all ? conns : conns.slice(0, CONNECTIONS_SHOWN)) {
@@ -182,8 +184,10 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
         b.setAttribute("aria-expanded", String(isOpen));
         b.addEventListener("click", () => {
           st.open = st.open === n.id ? null : n.id;
-          fill();
+          fill(n.id);
         });
+        if (focusId === n.id) focusEl = b;
+        if (focusId === "more" && !focusEl && all && conns.indexOf(n) === CONNECTIONS_SHOWN) focusEl = b;
         li.append(b);
         ul.append(li);
         if (isOpen) whyBox.append(why(n));
@@ -194,11 +198,12 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
         more.type = "button";
         more.addEventListener("click", () => {
           all = true;
-          fill();
+          fill("more");
         });
         li.append(more);
         ul.append(li);
       }
+      focusEl?.focus();
     };
     fill();
     root.append(ul, whyBox, note);

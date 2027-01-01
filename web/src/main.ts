@@ -66,7 +66,7 @@ function neighbourIdx(app: App, i: number): number[] {
 }
 
 /** Visible connections of creator i as [position, level] (known ids only), or [] until connections.json has loaded. */
-function connectionLevels(app: App, i: number): [number, 1 | 2 | 3][] {
+export function connectionLevels(app: App, i: number): [number, 1 | 2 | 3][] {
   const pairs = app.connections?.[app.g.ids[i]] ?? [];
   return pairs
     .map(([id, level]) => [app.g.index.get(id), level] as [number | undefined, 1 | 2 | 3])
@@ -74,7 +74,7 @@ function connectionLevels(app: App, i: number): [number, 1 | 2 | 3][] {
 }
 
 /** Just the positions, for the map highlight. */
-function connectionIdx(app: App, i: number): number[] {
+export function connectionIdx(app: App, i: number): number[] {
   return connectionLevels(app, i).map(([j]) => j);
 }
 
