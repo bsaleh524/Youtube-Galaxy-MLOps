@@ -57,8 +57,7 @@ link is and to let viewers see the receipts.
 - Exact colours of the three shades, within the site's tokens; level-1 text must keep ≥ 4.5:1
   contrast on the panel background.
 
-## Open for the owner (asked separately, not blocking)
+## Settled after review (owner, 2027-01-01)
 
-- にじさんじ (the Nijisanji agency page, 95 links) tops the most-connected list. `connections.yaml`
-  says creator groups are deliberately *not* hubs; excluding it is a one-line config change plus a
-  quick cache-only re-run.
+- First tap opens the why box; "Go to" navigates (owner: right for the video).
+- Agency/group pages such as にじさんじ stay in as creators; no hub change.
