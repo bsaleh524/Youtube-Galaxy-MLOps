@@ -185,6 +185,8 @@ export function renderDetail(root: HTMLElement, v: DetailView): void {
         b.addEventListener("click", () => {
           st.open = st.open === n.id ? null : n.id;
           fill(n.id);
+          // the box sits under the whole list and can open below the fold
+          if (st.open === n.id) whyBox.firstElementChild?.scrollIntoView?.({ block: "nearest" });
         });
         if (focusId === n.id) focusEl = b;
         if (focusId === "more" && !focusEl && all && conns.indexOf(n) === CONNECTIONS_SHOWN) focusEl = b;

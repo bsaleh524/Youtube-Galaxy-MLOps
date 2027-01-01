@@ -236,6 +236,23 @@ describe("detail panel links from wiki data", () => {
       expect(why.textContent).toContain("Quoted from the YouTube Wiki (CC BY-SA)");
     });
 
+    it("scrolls the box into view when it opens, not when it closes", () => {
+      const calls: unknown[] = [];
+      const orig = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = function (arg?: unknown) {
+        calls.push([this.className, arg]);
+      } as typeof orig;
+      try {
+        const { el } = render({ connections: conns(2), detail: withQuotes });
+        nameBtn(el, "Friend 0").click();
+        expect(calls).toEqual([["why", { block: "nearest" }]]);
+        nameBtn(el, "Friend 0").click();
+        expect(calls.length).toBe(1);
+      } finally {
+        HTMLElement.prototype.scrollIntoView = orig;
+      }
+    });
+
     it("tapping again closes, another name switches", () => {
       const { el } = render({ connections: conns(2), detail: withQuotes });
       nameBtn(el, "Friend 0").click();
