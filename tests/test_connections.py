@@ -412,3 +412,28 @@ def test_quotes_alternate_between_the_two_pages():
     records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
     q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
     assert [(x["page"], x["text"]) for x in q] == [("TA", "a0"), ("TB", "b0")]
+
+
+_SENT = "They have hung out together in many videos and streams over the years."
+
+
+def test_quotes_prefer_real_sentences_over_bare_names_within_a_page():
+    mentions = [(M("a", "b", "SSundee"), "hung_out"), (M("a", "b", _SENT), "hung_out"), (M("a", "b", "Cry"), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert q[0]["text"] == _SENT and q[1]["text"] in {"SSundee", "Cry"}
+
+
+def test_quotes_dedupe_identical_text_within_a_pair():
+    mentions = [(M("a", "b", _SENT), "hung_out"), (M("b", "a", _SENT), "hung_out"), (M("b", "a", _SENT + " Also."), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert [x["text"] for x in q] == [_SENT, _SENT + " Also."]
+
+
+def test_quotes_strip_wiki_markup_and_entities():
+    raw = "[[a|Alpha]] and [[Beta]] with [[w:c:bfdi:Battle for Dream Island|Battle for Dream Island]], '''bold''' ''it'' R&amp;D"
+    mentions = [(M("a", "b", raw), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records)["a"]["b"]
+    assert q[0]["text"] == "Alpha and Beta with Battle for Dream Island, bold it R&D"
