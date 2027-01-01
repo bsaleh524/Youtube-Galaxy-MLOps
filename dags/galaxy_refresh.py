@@ -11,11 +11,10 @@ from airflow.sdk import DAG
 
 REPO = str(Path(__file__).resolve().parent.parent)
 
-# The first full connections run (~32 h) is being done by hand in nightly batches
-# (`caffeinate -i make connections HOURS=8`). Until it finishes, the Sunday run skips the step so it
-# can't take over the Mac or publish lists nobody has reviewed. Set to True afterwards: weekly runs
-# then only label new or changed mentions.
-WEEKLY_CONNECTIONS = False
+# The first full connections run was done by hand in nightly batches (finished 2026-12-31), so the
+# Sunday run labels only new or changed mentions. Set to False to pause the step again (e.g. for
+# another long run done by hand with `caffeinate -i make connections HOURS=n`).
+WEEKLY_CONNECTIONS = True
 
 
 # `needs-publish` reads the live manifest and prints `publish` (the newest gate-passed build is newer
