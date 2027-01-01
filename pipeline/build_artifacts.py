@@ -29,7 +29,6 @@ import argparse
 import gzip
 import json
 import os
-import re
 import shutil
 import sys
 import unicodedata
@@ -43,6 +42,7 @@ from pipeline.galaxy_model import GalaxyModel
 from pipeline.index_format import IndexData, quantize_rows, write_centroids, write_index, write_meta
 from pipeline.name_lookup import fold_name
 from pipeline.snapshot import with_defaults
+from pipeline.textprep import cut
 
 BIO_CHARS = 500
 SNIPPET_CHARS = 400
@@ -57,18 +57,6 @@ ATTRIBUTION = {
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "note": "Creator text comes from the YouTube Wiki; each creator links its source page.",
 }
-
-
-def cut(text: str | None, limit: int) -> str:
-    """Collapse whitespace; if longer than limit, cut on a word boundary and end with '…'."""
-    text = re.sub(r"\s+", " ", text or "").strip()
-    if len(text) <= limit:
-        return text
-    head = text[: limit - 1]
-    space = head.rfind(" ")
-    if space > limit // 2:
-        head = head[:space]
-    return head.rstrip(" ,;:-") + "…"
 
 
 def fold_word(w: str) -> str:

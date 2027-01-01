@@ -378,7 +378,7 @@ def _quote_fixture():
     mentions = [
         (M("a", "b", "one"), "hung_out"),
         (M("b", "a", "two"), "hung_out"),
-        (M("a", "b", long), "hung_out"),
+        (M("a", "b", "a" + long), "hung_out"),
         (M("a", "b", "four"), "hung_out"),
         (M("a", "b", "feud sentence"), "feud"),
     ]
@@ -394,10 +394,9 @@ def test_quotes_both_sides_hung_out_only_capped_and_cut():
     q = C.quotes_by_creator(edges, records, cap=3)
     assert len(q["a"]["b"]) == 3 and q["a"]["b"] == q["b"]["a"]
     assert all(x["text"] != "feud sentence" for x in q["a"]["b"])
-    assert max(len(x["text"]) for x in q["a"]["b"]) <= 300 and q["a"]["b"][-1]["text"].endswith("…")
+    assert max(len(x["text"]) for x in q["a"]["b"]) <= 300 and any(x["text"].endswith("…") for x in q["a"]["b"])
     assert set(q["a"]["b"][0]) == {"page", "url", "text"}
-    assert {(x["page"], x["url"]) for x in q["b"]["a"]} == {("TA", "https://w/TA")}
-    assert {(x["page"], x["url"]) for x in C.quotes_by_creator(edges[:1], records, cap=4)["a"]["b"]} == {
+    assert {(x["page"], x["url"]) for x in q["b"]["a"]} == {
         ("TA", "https://w/TA"),
         ("TB", "https://w/TB"),
     }
@@ -406,3 +405,10 @@ def test_quotes_both_sides_hung_out_only_capped_and_cut():
 def test_quotes_default_cap_is_two():
     edges, records = _quote_fixture()
     assert len(C.quotes_by_creator(edges, records)["a"]["b"]) == 2
+
+
+def test_quotes_alternate_between_the_two_pages():
+    mentions = [(M("a", "b", f"a{i}"), "hung_out") for i in range(3)] + [(M("b", "a", "b0"), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert [(x["page"], x["text"]) for x in q] == [("TA", "a0"), ("TB", "b0")]

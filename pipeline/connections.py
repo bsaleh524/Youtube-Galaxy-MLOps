@@ -21,6 +21,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
+from itertools import zip_longest
 from pathlib import Path
 
 import yaml
@@ -35,6 +36,7 @@ from pipeline.connections_label import (
     mlx_labeller,
 )
 from pipeline.snapshot import load_current
+from pipeline.textprep import cut
 from pipeline.wikidump import iter_pages
 
 TESTSET = Path("eval/connections_labels.yaml")
@@ -120,29 +122,27 @@ def connection_lists(edges: list[dict], titles: dict[str, str]) -> dict[str, lis
     }
 
 
-def _cut_quote(text: str, limit: int) -> str:
-    from pipeline.build_artifacts import cut  # pipeline.textprep has no cut; same contract
-
-    return cut(text, limit)
-
-
 def quotes_by_creator(
     edges: list[dict], records: dict[str, dict], cap: int = 2, chars: int = 300
 ) -> dict[str, dict[str, list[dict]]]:
     """id -> {other id: [{page, url, text}]}: the hung_out sentences of each pair (at most `cap`,
-    each cut to `chars`), stored under both creators. `page`/`url` are the wiki page the sentence
+    taken alternately from the two pages, each cut to `chars`), stored under both creators. `page`/`url` are the wiki page the sentence
     is on."""
     out: dict[str, dict[str, list[dict]]] = defaultdict(dict)
     for e in edges:
-        quotes = [
-            {
-                "page": records[r["from"]]["title"],
-                "url": records[r["from"]]["url"],
-                "text": _cut_quote(r["sentence"], chars),
-            }
-            for r in e["reasons"]
-            if r["label"] == "hung_out"
-        ][:cap]
+        by_page: dict[str, list[dict]] = {}
+        for r in e["reasons"]:
+            if r["label"] == "hung_out":
+                by_page.setdefault(r["from"], []).append(
+                    {
+                        "page": records[r["from"]]["title"],
+                        "url": records[r["from"]]["url"],
+                        "text": cut(r["sentence"], chars),
+                    }
+                )
+        # round-robin across the pages so both sides show when both have sentences
+        rows = list(by_page.values())
+        quotes = [q for group in zip_longest(*rows) for q in group if q is not None][:cap]
         if quotes:
             out[e["a"]][e["b"]] = out[e["b"]][e["a"]] = quotes
     return dict(out)

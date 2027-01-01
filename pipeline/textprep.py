@@ -105,3 +105,15 @@ def keyword_text(rec: dict, protected: frozenset[str], max_chars: int = DEFAULT_
 def text_hash(chunks: list[str], model_name: str) -> str:
     """Cache key: changes when any chunk or the embedding model changes."""
     return hashlib.sha256(f"{model_name}\0{chr(0x1E).join(chunks)}".encode()).hexdigest()
+
+
+def cut(text: str | None, limit: int) -> str:
+    """Collapse whitespace; if longer than limit, cut on a word boundary and end with '…'."""
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 1]
+    space = head.rfind(" ")
+    if space > limit // 2:
+        head = head[:space]
+    return head.rstrip(" ,;:-") + "…"
