@@ -114,8 +114,7 @@ def test_connections_task_retries_once(dag):
     assert task.retries == 1 and task.retry_delay == timedelta(minutes=5)
 
 
-def test_connections_paused_while_the_first_run_is_done_in_nightly_batches(module, dag):
-    # Flip WEEKLY_CONNECTIONS to True once `make connections HOURS=n` has finished every mention.
-    assert module.WEEKLY_CONNECTIONS is False
-    cmd = dag.get_task("connections").bash_command
-    assert "make" not in cmd and "paused" in cmd
+def test_weekly_connections_back_on_after_the_first_run(module, dag):
+    # The first full run finished in nightly batches (2026-12-31); Sundays now label only new mentions.
+    assert module.WEEKLY_CONNECTIONS is True
+    assert dag.get_task("connections").bash_command == "make -s connections"
