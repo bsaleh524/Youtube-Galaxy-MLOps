@@ -555,8 +555,8 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
   design. Final-review fixes (real sentences first, duplicate text removed, wiki markup stripped)
   re-checked on a scratch build: detail shards 30,394,919 raw (+6.63 MB), gzip 6,778,274 (5.54 -> 6.78
   MB); site total 36.60 MB raw / 8.41 MB gzip. The per-pair cap is 2 (`quotes_by_creator(cap=2)`). The
-  overrun of the 5 MB budget is accepted by the controller (shards load one cluster at a time, about
-  +55 KB raw per open), pending the owner's explicit OK. Quote checks on real data (10,339 edges):
+  overrun of the 5 MB budget is accepted (shards load one cluster at a time, about +55 KB raw per
+  open); the owner OK'd keeping full-length quotes on 2027-01-01. Quote checks on real data (10,339 edges):
   13,508 quotes, 0 pairs with two identical quotes (46 before), 652 quotes under 40 characters
   (691 before; most are pairs where neither page has a real sentence), none left with ''' marks or
   HTML entities.
