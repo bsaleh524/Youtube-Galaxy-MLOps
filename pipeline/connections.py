@@ -101,6 +101,53 @@ def neighbours(edges: list[dict], titles: dict[str, str]) -> dict[str, list[str]
     }
 
 
+def strength(edge: dict) -> int:
+    """1-3: 3 = on both pages and 3+ hung-out sentences; 2 = on both pages or 2+ sentences; 1 = one
+    sentence on one page."""
+    if edge["mutual"] and edge["hung_out"] >= 3:
+        return 3
+    return 2 if edge["mutual"] or edge["hung_out"] >= 2 else 1
+
+
+def connection_lists(edges: list[dict], titles: dict[str, str]) -> dict[str, list[list]]:
+    """id -> [[other id, strength level], ...] in `neighbours` order."""
+    level: dict[tuple[str, str], int] = {}
+    for e in edges:
+        level[(e["a"], e["b"])] = level[(e["b"], e["a"])] = strength(e)
+    return {
+        cid: [[o, level[(cid, o)]] for o in others]
+        for cid, others in neighbours(edges, titles).items()
+    }
+
+
+def _cut_quote(text: str, limit: int) -> str:
+    from pipeline.build_artifacts import cut  # pipeline.textprep has no cut; same contract
+
+    return cut(text, limit)
+
+
+def quotes_by_creator(
+    edges: list[dict], records: dict[str, dict], cap: int = 2, chars: int = 300
+) -> dict[str, dict[str, list[dict]]]:
+    """id -> {other id: [{page, url, text}]}: the hung_out sentences of each pair (at most `cap`,
+    each cut to `chars`), stored under both creators. `page`/`url` are the wiki page the sentence
+    is on."""
+    out: dict[str, dict[str, list[dict]]] = defaultdict(dict)
+    for e in edges:
+        quotes = [
+            {
+                "page": records[r["from"]]["title"],
+                "url": records[r["from"]]["url"],
+                "text": _cut_quote(r["sentence"], chars),
+            }
+            for r in e["reasons"]
+            if r["label"] == "hung_out"
+        ][:cap]
+        if quotes:
+            out[e["a"]][e["b"]] = out[e["b"]][e["a"]] = quotes
+    return dict(out)
+
+
 # --- quality check ---------------------------------------------------------------------------
 
 

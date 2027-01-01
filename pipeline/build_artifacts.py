@@ -11,10 +11,11 @@ embeddings sha256>):
                                alias_row, alias}; cluster = position in clusters.json; removed = rows of
                                wiki-deleted creators; alias_row/alias = channel names that differ from the title
     neighbors.json             {id: [10 ids]}
-    connections.json           {id: [ids]} "hung out with" links, strongest first (creators with >= 1 only)
+    connections.json           {id: [[id, level 1-3]]} "hung out with" links, strongest first (creators with >= 1 only)
     clusters.json              [{key, name, colour, size, leader_id, cx2, cy2, cx3, cy3, cz3}]
     details/cluster_<key>.json {id: {bio, source_url, youtube_url, thumbnail,
-                               channels, wiki_status, deleted_seen?}}
+                               channels, wiki_status, deleted_seen?,
+                               hung_out?: {other id: [{page, url, text}]}}}
     worker/index.bin, centroids.bin, meta.bin, index_manifest.json   (pipeline/index_format.py)
 
 Everything references creators by id; no consumer should rely on row order. Owner names in
@@ -100,7 +101,7 @@ def _aliases(r: dict) -> list[str]:
     return out
 
 
-def _detail(r: dict) -> dict:
+def _detail(r: dict, hung_out: dict | None = None) -> dict:
     deleted = r["wiki_status"] == "deleted"
     d = {
         "bio": cut(r.get("description"), BIO_CHARS),
@@ -114,6 +115,8 @@ def _detail(r: dict) -> dict:
         d["deleted_seen"] = r["deleted_seen"]
     if r.get("missing_from_wiki_since"):  # page vanished from the wiki; kept and flagged (issue #4)
         d["missing_from_wiki_since"] = r["missing_from_wiki_since"]
+    if hung_out:
+        d["hung_out"] = hung_out
     return d
 
 
@@ -131,7 +134,8 @@ def build(
     inputs: dict | None = None,
     chat_url: str | None = None,
     topic_words: list[str] | None = None,
-    connections: dict[str, list[str]] | None = None,
+    connections: dict[str, list[list]] | None = None,
+    quotes: dict[str, dict[str, list[dict]]] | None = None,
 ) -> Path:
     """Write <out_root>/<version>/ atomically and return it.
 
@@ -203,12 +207,17 @@ def build(
         _dump(tmp / "connections.json", {
             cid: kept
             for cid, others in (connections or {}).items()
-            if cid in known and (kept := [o for o in others if o in known])
+            if cid in known and (kept := [[o, lv] for o, lv in others if o in known])
         })
+        live_quotes = {
+            cid: kept
+            for cid, by_other in (quotes or {}).items()
+            if cid in known and (kept := {o: q for o, q in by_other.items() if o in known and q})
+        }
 
         for c, key in enumerate(keys):
             _dump(tmp / "details" / f"cluster_{key}.json", {
-                ids[i]: _detail(records[ids[i]]) for i in np.flatnonzero(labels == c)
+                ids[i]: _detail(records[ids[i]], live_quotes.get(ids[i])) for i in np.flatnonzero(labels == c)
             })
 
         # Worker: rows grouped by cluster (stable within a cluster), meta in the same row order.
@@ -319,19 +328,20 @@ def main(argv: list[str] | None = None) -> int:
     owner = json.loads(names_file.read_text(encoding="utf-8")) if names_file.exists() else {}
 
     conn_file = settings.data_dir / "connections" / "current.json"
-    connections = None
+    connections = quotes = None
     if conn_file.exists():
-        from pipeline.connections import neighbours
+        from pipeline.connections import connection_lists, quotes_by_creator
 
         edges = json.loads(conn_file.read_text(encoding="utf-8"))["edges"]
-        connections = neighbours(edges, {rid: r["title"] for rid, r in records.items()})
+        connections = connection_lists(edges, {rid: r["title"] for rid, r in records.items()})
+        quotes = quotes_by_creator(edges, records)
 
     version = make_version(rows["embeddings_sha256"])
     from pipeline.run import current_inputs
     from pipeline.textprep import protected_words
 
     path = build(records, X, model, owner, out, version, inputs=current_inputs(settings.data_dir),
-                 chat_url=settings.worker_url, topic_words=sorted(protected_words(all_records)), connections=connections)
+                 chat_url=settings.worker_url, topic_words=sorted(protected_words(all_records)), connections=connections, quotes=quotes)
     rep = size_report(path)
     print_sizes(rep)
     if rep["worker"][0] > WORKER_MAX_BYTES:

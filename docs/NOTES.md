@@ -542,3 +542,15 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
 - Two levers in `pipeline/connections.yaml`: `hubs` (drop a page as source and target) and `blocked_pairs`
   (never connect two creator ids). Editing either, or the test set, makes the next `make connections`
   re-run quickly from the label cache. Only one run can happen at a time (a second one logs and exits 0).
+
+## Plan 11 — connection strength + "why" box (2027-01-01)
+
+- `connections.json` is now `{id: [[other id, level 1-3]]}` (same order as before). Level 3 = on both
+  pages and 3+ hung-out sentences; 2 = on both pages or 2+ sentences; 1 = one sentence on one page.
+- Detail shards gain `hung_out: {other id: [{page, url, text}]}` (hung_out sentences only, stored under
+  both creators, each cut to 300 characters).
+- Size check (real data, scratch build, detail shards raw bytes): last existing build
+  (20261228-053244) 23,764,086; with quotes at 3 per pair 30,841,441 (+7.08 MB, gzip 5.54 -> 6.84 MB);
+  at 2 per pair 30,419,147 (+6.66 MB, gzip 5.54 -> 6.79 MB). Both are over the 5 MB budget in the
+  design; the per-pair cap is now 2 (`quotes_by_creator(cap=2)`) but the budget is still exceeded, so
+  the owner must decide (shorter cut, fewer quotes, or accept ~1.2 MB gzip more across 120 shards).
