@@ -353,3 +353,87 @@ def test_main_passes_hours(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "_main", lambda data_dir, hours=None: seen.setdefault("h", hours) and 0)
     C.main(["--hours", "6"])
     assert seen["h"] == 6.0
+
+
+def test_strength_levels():
+    assert C.strength({"mutual": True, "hung_out": 3}) == 3
+    assert C.strength({"mutual": True, "hung_out": 1}) == 2
+    assert C.strength({"mutual": False, "hung_out": 2}) == 2
+    assert C.strength({"mutual": False, "hung_out": 1}) == 1
+
+
+def test_connection_lists_keep_neighbour_order_with_levels():
+    edges = edges_for(
+        [(M("a", "c", "x"), "hung_out")]
+        + [(M("a", "b", f"s{i}"), "hung_out") for i in range(3)]
+        + [(M("b", "a", f"t{i}"), "hung_out") for i in range(1)]
+    )
+    titles = {"a": "A", "b": "B", "c": "C"}
+    assert C.connection_lists(edges, titles)["a"] == [["b", 3], ["c", 1]]
+    assert C.connection_lists(edges, titles)["c"] == [["a", 1]]
+
+
+def _quote_fixture():
+    long = "word " * 80  # 400 chars
+    mentions = [
+        (M("a", "b", "one"), "hung_out"),
+        (M("b", "a", "two"), "hung_out"),
+        (M("a", "b", "a" + long), "hung_out"),
+        (M("a", "b", "four"), "hung_out"),
+        (M("a", "b", "feud sentence"), "feud"),
+    ]
+    records = {
+        "a": {"title": "TA", "url": "https://w/TA"},
+        "b": {"title": "TB", "url": "https://w/TB"},
+    }
+    return edges_for(mentions), records
+
+
+def test_quotes_both_sides_hung_out_only_capped_and_cut():
+    edges, records = _quote_fixture()
+    q = C.quotes_by_creator(edges, records, cap=3)
+    assert len(q["a"]["b"]) == 3 and q["a"]["b"] == q["b"]["a"]
+    assert all(x["text"] != "feud sentence" for x in q["a"]["b"])
+    assert max(len(x["text"]) for x in q["a"]["b"]) <= 300 and any(x["text"].endswith("…") for x in q["a"]["b"])
+    assert set(q["a"]["b"][0]) == {"page", "url", "text"}
+    assert {(x["page"], x["url"]) for x in q["b"]["a"]} == {
+        ("TA", "https://w/TA"),
+        ("TB", "https://w/TB"),
+    }
+
+
+def test_quotes_default_cap_is_two():
+    edges, records = _quote_fixture()
+    assert len(C.quotes_by_creator(edges, records)["a"]["b"]) == 2
+
+
+def test_quotes_alternate_between_the_two_pages():
+    mentions = [(M("a", "b", f"a{i}"), "hung_out") for i in range(3)] + [(M("b", "a", "b0"), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert [(x["page"], x["text"]) for x in q] == [("TA", "a0"), ("TB", "b0")]
+
+
+_SENT = "They have hung out together in many videos and streams over the years."
+
+
+def test_quotes_prefer_real_sentences_over_bare_names_within_a_page():
+    mentions = [(M("a", "b", "SSundee"), "hung_out"), (M("a", "b", _SENT), "hung_out"), (M("a", "b", "Cry"), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert q[0]["text"] == _SENT and q[1]["text"] in {"SSundee", "Cry"}
+
+
+def test_quotes_dedupe_identical_text_within_a_pair():
+    mentions = [(M("a", "b", _SENT), "hung_out"), (M("b", "a", _SENT), "hung_out"), (M("b", "a", _SENT + " Also."), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records, cap=2)["a"]["b"]
+    assert [x["text"] for x in q] == [_SENT, _SENT + " Also."]
+
+
+def test_quotes_strip_wiki_markup_and_entities():
+    raw = "[[a|Alpha]] and [[Beta]] with [[w:c:bfdi:Battle for Dream Island|Battle for Dream Island]], '''bold''' ''it'' R&amp;D"
+    mentions = [(M("a", "b", raw), "hung_out")]
+    records = {"a": {"title": "TA", "url": "u/a"}, "b": {"title": "TB", "url": "u/b"}}
+    q = C.quotes_by_creator(edges_for(mentions), records)["a"]["b"]
+    assert q[0]["text"] == "Alpha and Beta with Battle for Dream Island, bold it R&D"

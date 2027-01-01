@@ -191,3 +191,17 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* Plan 11: connections fade with strength (s3 strongest); level-1 text is --muted, 7.5:1 on --panel-solid */
+.neighbours li.s3 button { color: var(--text); background: rgba(157, 140, 255, 0.22); box-shadow: inset 0 0 0 1px var(--accent); }
+.neighbours li.s2 button { color: #d2d1ea; background: rgba(157, 140, 255, 0.12); box-shadow: inset 0 0 0 1px #5a5190; }
+.neighbours li.s1 button { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.neighbours li.s3 button:hover { background: rgba(157, 140, 255, 0.34); }
+.neighbours li.s2 button:hover { background: rgba(157, 140, 255, 0.24); }
+.neighbours li.s1 button:hover { background: #24244a; }
+.neighbours li button[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--focus); }
+.why { margin: 6px 0 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(157, 140, 255, 0.06); font-size: 0.85rem; }
+.why .quote { margin: 0 0 8px; line-height: 1.4; overflow-wrap: anywhere; }
+.why .attrib { margin: 0 0 8px; font-size: 0.68rem; color: var(--muted); }
+.why .go { border: 1px solid var(--accent); background: transparent; color: var(--text); border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; }
+.conn-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--muted); }

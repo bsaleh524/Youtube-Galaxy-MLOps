@@ -283,8 +283,8 @@ def test_build_writes_connections(tmp_path, built):
     _, records, X, model = built
     a, b = model.ids[:2]
     out = build(records, X, model, {}, tmp_path / "c", "20261118-000001-abcdef12",
-                connections={a: [b, "ghost"], "ghost": [a], b: [a]})
-    assert load(out, "connections.json") == {a: [b], b: [a]}
+                connections={a: [[b, 3], ["ghost", 1]], "ghost": [[a, 1]], b: [[a, 2]]})
+    assert load(out, "connections.json") == {a: [[b, 3]], b: [[a, 2]]}
     assert "connections.json" in load(out, "manifest.json")["files"]
 
 
@@ -294,11 +294,27 @@ def test_connections_only_for_live_creators(tmp_path, built):
     records = {k: dict(v) for k, v in records.items()}
     records[c]["wiki_status"] = "deleted"
     out = build(records, X, model, {}, tmp_path / "live", "20261118-000004-abcdef12",
-                connections={a: [b, c], b: [a, c], c: [a]})  # fmt: skip
-    assert load(out, "connections.json") == {a: [b], b: [a]}
+                connections={a: [[b, 3], [c, 1]], b: [[a, 3], [c, 1]], c: [[a, 1]]})  # fmt: skip
+    assert load(out, "connections.json") == {a: [[b, 3]], b: [[a, 3]]}
 
 
 def test_build_without_connections_file(tmp_path, built):
     out = _build_with(tmp_path, built, {}, name="nc")
     assert load(out, "connections.json") == {}
     assert "connections.json" in load(out, "manifest.json")["files"]
+
+
+def test_detail_carries_hung_out_quotes(tmp_path, built):
+    _, records, X, model = built
+    a, b, c = model.ids[:3]
+    records = {k: dict(v) for k, v in records.items()}
+    records[c]["wiki_status"] = "deleted"
+    q = {"page": "P", "url": "https://w/P", "text": "they met"}
+    out = build(records, X, model, {}, tmp_path / "q", "20261118-000005-abcdef12",
+                quotes={a: {b: [q], c: [q]}, b: {a: [q]}, c: {a: [q]}})
+    d = _all_details(out)
+    assert d[a]["hung_out"] == {b: [q]}  # the removed creator's quote is dropped
+    assert d[b]["hung_out"] == {a: [q]}
+    assert "hung_out" not in d[c]
+    other = next(i for i in model.ids if i not in (a, b, c))
+    assert "hung_out" not in d[other]

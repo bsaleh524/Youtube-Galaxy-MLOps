@@ -542,3 +542,26 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
 - Two levers in `pipeline/connections.yaml`: `hubs` (drop a page as source and target) and `blocked_pairs`
   (never connect two creator ids). Editing either, or the test set, makes the next `make connections`
   re-run quickly from the label cache. Only one run can happen at a time (a second one logs and exits 0).
+
+## Plan 11 — connection strength + "why" box (2027-01-01)
+
+- `connections.json` is now `{id: [[other id, level 1-3]]}` (same order as before). Level 3 = on both
+  pages and 3+ hung-out sentences; 2 = on both pages or 2+ sentences; 1 = one sentence on one page.
+- Detail shards gain `hung_out: {other id: [{page, url, text}]}` (hung_out sentences only, stored under
+  both creators, each cut to 300 characters).
+- Size check (real data, scratch build, detail shards raw bytes): last existing build
+  (20261228-053244) 23,764,086; with quotes at 3 per pair 30,841,441 (+7.08 MB, gzip 5.54 -> 6.84 MB);
+  at 2 per pair 30,419,147 (+6.66 MB, gzip 5.54 -> 6.79 MB). Both are over the 5 MB budget in the
+  design. Final-review fixes (real sentences first, duplicate text removed, wiki markup stripped)
+  re-checked on a scratch build: detail shards 30,394,919 raw (+6.63 MB), gzip 6,778,274 (5.54 -> 6.78
+  MB); site total 36.60 MB raw / 8.41 MB gzip. The per-pair cap is 2 (`quotes_by_creator(cap=2)`). The
+  overrun of the 5 MB budget is accepted (shards load one cluster at a time, about +55 KB raw per
+  open); the owner OK'd keeping full-length quotes on 2027-01-01. Quote checks on real data (10,339 edges):
+  13,508 quotes, 0 pairs with two identical quotes (46 before), 652 quotes under 40 characters
+  (691 before; most are pairs where neither page has a real sentence), none left with ''' marks or
+  HTML entities.
+- Web: "Hung out with" names are shaded by level (`li.s1/s2/s3`, no tier names). Tapping a name opens a
+  why box under the list (quotes from the creator's own detail shard, `aria-expanded` on the name);
+  "Go to <name> →" is what navigates now. Fine print sits under the list. The open box is kept per panel
+  root and resets when a different creator is shown. Level-1 text is `--muted` (#a3a2c2) on
+  `--panel-solid` (#121222): contrast 7.49:1 (needs 4.5:1). Screenshot check is left to the controller.

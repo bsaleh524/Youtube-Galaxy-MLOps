@@ -15,12 +15,15 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
+import html
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
+from itertools import zip_longest
 from pathlib import Path
 
 import yaml
@@ -35,6 +38,7 @@ from pipeline.connections_label import (
     mlx_labeller,
 )
 from pipeline.snapshot import load_current
+from pipeline.textprep import cut
 from pipeline.wikidump import iter_pages
 
 TESTSET = Path("eval/connections_labels.yaml")
@@ -99,6 +103,74 @@ def neighbours(edges: list[dict], titles: dict[str, str]) -> dict[str, list[str]
         ]
         for cid, rows in sorted(near.items())
     }
+
+
+def strength(edge: dict) -> int:
+    """1-3: 3 = on both pages and 3+ hung-out sentences; 2 = on both pages or 2+ sentences; 1 = one
+    sentence on one page."""
+    if edge["mutual"] and edge["hung_out"] >= 3:
+        return 3
+    return 2 if edge["mutual"] or edge["hung_out"] >= 2 else 1
+
+
+def connection_lists(edges: list[dict], titles: dict[str, str]) -> dict[str, list[list]]:
+    """id -> [[other id, strength level], ...] in `neighbours` order."""
+    level: dict[tuple[str, str], int] = {}
+    for e in edges:
+        level[(e["a"], e["b"])] = level[(e["b"], e["a"])] = strength(e)
+    return {
+        cid: [[o, level[(cid, o)]] for o in others]
+        for cid, others in neighbours(edges, titles).items()
+    }
+
+
+_WIKI_LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]")
+REAL_SENTENCE = 40  # shorter quotes are bare list items ("SSundee"); used only when nothing better
+
+
+def plain_quote(text: str | None) -> str:
+    """Display text of a wiki sentence: links become their label, bold/italic marks and HTML
+    entities are removed, whitespace collapsed. Still plain text (the web sets it via textContent)."""
+    text = _WIKI_LINK.sub(r"\1", text or "")
+    text = html.unescape(text.replace("'''", "").replace("''", ""))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def quotes_by_creator(
+    edges: list[dict], records: dict[str, dict], cap: int = 2, chars: int = 300
+) -> dict[str, dict[str, list[dict]]]:
+    """id -> {other id: [{page, url, text}]}: the hung_out sentences of each pair (at most `cap`,
+    taken alternately from the two pages, each cleaned of wiki markup and cut to `chars`), stored
+    under both creators. Identical texts appear once; within a page real sentences come before
+    short list items. `page`/`url` are the wiki page the sentence is on."""
+    out: dict[str, dict[str, list[dict]]] = defaultdict(dict)
+    for e in edges:
+        by_page: dict[str, list[dict]] = {}
+        seen: set[str] = set()
+        for r in e["reasons"]:
+            if r["label"] == "hung_out":
+                text = plain_quote(r["sentence"])
+                if not text or text in seen:
+                    continue
+                seen.add(text)
+                by_page.setdefault(r["from"], []).append(
+                    {
+                        "page": records[r["from"]]["title"],
+                        "url": records[r["from"]]["url"],
+                        "text": text,
+                    }
+                )
+        rows = [
+            sorted(g, key=lambda q: len(q["text"]) < REAL_SENTENCE)  # stable: real sentences first
+            for g in by_page.values()
+        ]
+        # round-robin across the pages so both sides show when both have sentences
+        quotes = [q for group in zip_longest(*rows) for q in group if q is not None][:cap]
+        for q in quotes:
+            q["text"] = cut(q["text"], chars)
+        if quotes:
+            out[e["a"]][e["b"]] = out[e["b"]][e["a"]] = quotes
+    return dict(out)
 
 
 # --- quality check ---------------------------------------------------------------------------

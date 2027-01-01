@@ -56,6 +56,7 @@ export interface Detail {
   channels?: Channel[]; // missing in old builds
   wiki_status?: "live" | "deleted"; // missing in old builds: treat as live
   deleted_seen?: string; // YYYY-MM-DD
+  hung_out?: Record<string, { page: string; url: string; text: string }[]>; // by other creator id; missing in old builds
 }
 
 export interface Galaxy {
@@ -164,7 +165,7 @@ export async function loadGalaxy(fetchFn: typeof fetch, base: string, manifest: 
 
 export interface Loader {
   neighbors(): Promise<Record<string, string[]>>;
-  connections(): Promise<Record<string, string[]>>; // {} when the build has no connections.json
+  connections(): Promise<Record<string, [string, 1 | 2 | 3][]>>; // {} when the build has no connections.json
   details(key: string): Promise<Record<string, Detail>>;
 }
 
@@ -189,7 +190,7 @@ export function createLoader(fetchFn: typeof fetch, base: string, version: strin
     neighbors: () => once(p.neighbors),
     // A 404 (older build without the file) is memoised as {}; other failures are forgotten and retried.
     connections: () =>
-      once<Record<string, string[]>>(p.connections, (e) => {
+      once<Record<string, [string, 1 | 2 | 3][]>>(p.connections, (e) => {
         if (e instanceof DataError && e.status === 404) return {};
         throw e;
       }),
