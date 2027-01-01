@@ -554,3 +554,8 @@ Model and prompt measurements on the test set (M1 Pro, 16 GB):
   at 2 per pair 30,419,147 (+6.66 MB, gzip 5.54 -> 6.79 MB). Both are over the 5 MB budget in the
   design; the per-pair cap is now 2 (`quotes_by_creator(cap=2)`) but the budget is still exceeded, so
   the owner must decide (shorter cut, fewer quotes, or accept ~1.2 MB gzip more across 120 shards).
+- Web: "Hung out with" names are shaded by level (`li.s1/s2/s3`, no tier names). Tapping a name opens a
+  why box under the list (quotes from the creator's own detail shard, `aria-expanded` on the name);
+  "Go to <name> →" is what navigates now. Fine print sits under the list. The open box is kept per panel
+  root and resets when a different creator is shown. Level-1 text is `--muted` (#a3a2c2) on
+  `--panel-solid` (#121222): contrast 7.49:1 (needs 4.5:1). Screenshot check is left to the controller.

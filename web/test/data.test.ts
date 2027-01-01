@@ -95,10 +95,10 @@ describe("createLoader", () => {
   });
 
   it("loads connections.json lazily and treats 404 as empty", async () => {
-    const { fn, calls } = fakeFetch({ "/g/data/v1/connections.json": { a: ["b"] } });
+    const { fn, calls } = fakeFetch({ "/g/data/v1/connections.json": { a: [["b", 2]] } });
     const loader = createLoader(fn, "/g/", "v1");
     expect(calls.length).toBe(0);
-    expect(await loader.connections()).toEqual({ a: ["b"] });
+    expect(await loader.connections()).toEqual({ a: [["b", 2]] });
     await loader.connections();
     expect(calls.length).toBe(1);
     expect(paths("/g/", "v1").connections).toBe("/g/data/v1/connections.json");

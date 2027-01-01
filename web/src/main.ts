@@ -22,7 +22,7 @@ export interface App {
   map: GalaxyMap;
   loader: Loader;
   neighbours: Record<string, string[]> | null;
-  connections: Record<string, string[]> | null;
+  connections: Record<string, [string, 1 | 2 | 3][]> | null;
   selected: number | null;
   cluster: number | null;
   settings: Settings;
@@ -65,12 +65,17 @@ function neighbourIdx(app: App, i: number): number[] {
     .filter((j): j is number => j !== undefined && isVisible(app, j));
 }
 
-/** Visible connection positions of creator i (known ids only), or [] until connections.json has loaded. */
+/** Visible connections of creator i as [position, level] (known ids only), or [] until connections.json has loaded. */
+function connectionLevels(app: App, i: number): [number, 1 | 2 | 3][] {
+  const pairs = app.connections?.[app.g.ids[i]] ?? [];
+  return pairs
+    .map(([id, level]) => [app.g.index.get(id), level] as [number | undefined, 1 | 2 | 3])
+    .filter((p): p is [number, 1 | 2 | 3] => p[0] !== undefined && isVisible(app, p[0]));
+}
+
+/** Just the positions, for the map highlight. */
 function connectionIdx(app: App, i: number): number[] {
-  const ids = app.connections?.[app.g.ids[i]] ?? [];
-  return ids
-    .map((id) => app.g.index.get(id))
-    .filter((j): j is number => j !== undefined && isVisible(app, j));
+  return connectionLevels(app, i).map(([j]) => j);
 }
 
 function showDetail(app: App, i: number | null) {
@@ -86,10 +91,11 @@ function showDetail(app: App, i: number | null) {
     ? neighbourIdx(app, i).map((j) => ({ id: g.ids[j], title: g.titles[j] }))
     : null;
   const connections = app.connections
-    ? connectionIdx(app, i).map((j) => ({ id: g.ids[j], title: g.titles[j] }))
+    ? connectionLevels(app, i).map(([j, level]) => ({ id: g.ids[j], title: g.titles[j], level }))
     : null;
   const draw = (detail: Parameters<typeof renderDetail>[1]["detail"]) =>
     renderDetail(panel, {
+      id,
       title: g.titles[i],
       cluster: { name: info.name, colour: info.colour },
       detail,
